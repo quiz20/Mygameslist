@@ -351,16 +351,47 @@ async def validate_steam_login(request: Request):
 
 @api_router.get("/auth/xbox/login")
 async def xbox_login():
-    """Get Xbox login info - OpenXBL uses API key directly"""
+    """Auto-login with Xbox using configured API key"""
     if not OPENXBL_API_KEY:
         return {"error": "Xbox integration not configured. Please add OPENXBL_API_KEY to backend .env file."}
     
-    # For OpenXBL, we use API key directly - no OAuth flow needed for personal use
-    # The user needs to get their own API key from xbl.io
+    # With OpenXBL, the API key IS the authentication - auto-validate and login
+    account_data = await xbox_get_account(OPENXBL_API_KEY)
+    
+    if not account_data or "profileUsers" not in account_data:
+        return {"error": "Failed to authenticate with Xbox. Please check your OpenXBL API key."}
+    
+    profile = account_data["profileUsers"][0]
+    xuid = profile.get("id")
+    settings = {s["id"]: s.get("value", "") for s in profile.get("settings", [])}
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    user_doc = {
+        "xuid": xuid,
+        "platform": "xbox",
+        "personaname": settings.get("Gamertag", "Xbox User"),
+        "gamertag": settings.get("Gamertag", ""),
+        "avatar": settings.get("GameDisplayPicRaw", ""),
+        "avatarfull": settings.get("GameDisplayPicRaw", ""),
+        "profileurl": f"https://account.xbox.com/profile?gamertag={settings.get('Gamertag', '')}",
+        "gamerscore": int(settings.get("Gamerscore", 0)) if settings.get("Gamerscore", "").isdigit() else 0,
+        "xbox_api_key": OPENXBL_API_KEY,
+        "last_login": now
+    }
+    
+    await db.users.update_one(
+        {"xuid": xuid},
+        {"$set": user_doc, "$setOnInsert": {"created_at": now}},
+        upsert=True
+    )
+    
+    token = create_jwt_token(xuid, "xbox")
+    
     return {
-        "login_url": None,
-        "message": "Xbox login uses API key authentication. Please enter your OpenXBL API key.",
-        "info": "Get your API key from https://xbl.io/console"
+        "token": token,
+        "user": {k: v for k, v in user_doc.items() if k != "xbox_api_key"},
+        "auto_login": True
     }
 
 @api_router.post("/auth/xbox/validate")
