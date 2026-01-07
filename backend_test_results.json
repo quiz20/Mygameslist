@@ -1,13 +1,13 @@
 {
   "total_tests": 10,
-  "passed_tests": 9,
-  "failed_tests": 1,
-  "success_rate": 90.0,
+  "passed_tests": 8,
+  "failed_tests": 2,
+  "success_rate": 80.0,
   "test_details": [
     {
       "test": "API Root Endpoint",
-      "passed": true,
-      "details": "Response: {'message': 'My Games List API - 90s Edition'}",
+      "passed": false,
+      "details": "Invalid response format",
       "expected_status": 200,
       "actual_status": 200
     },
