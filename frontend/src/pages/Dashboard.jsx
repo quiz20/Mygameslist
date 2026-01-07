@@ -7,6 +7,14 @@ import Layout from '../components/Layout';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Platform badge component
+const PlatformBadge = ({ platform }) => {
+  if (platform === 'xbox') {
+    return <span className="bg-green-600 text-white text-xs px-2 py-1 font-vt">XBOX</span>;
+  }
+  return <span className="bg-blue-600 text-white text-xs px-2 py-1 font-vt">STEAM</span>;
+};
+
 const Dashboard = () => {
   const { user, token } = useAuth();
   const [stats, setStats] = useState(null);
@@ -74,17 +82,27 @@ const Dashboard = () => {
             <div className="text-center">
               <img 
                 src={user?.avatarfull || user?.avatar} 
-                alt={user?.personaname}
+                alt={user?.personaname || user?.gamertag}
                 className="w-24 h-24 mx-auto border-4 border-retro-black mb-4"
               />
               <h2 className="font-pixel text-sm text-retro-black mb-2">
-                {user?.personaname}
+                {user?.personaname || user?.gamertag}
               </h2>
-              <StatusIndicator online={true} />
-              <span className="ml-2 font-vt text-lg">Online</span>
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <StatusIndicator online={true} />
+                <span className="font-vt text-lg">Online</span>
+                <PlatformBadge platform={user?.platform} />
+              </div>
               
               <div className="mt-4 text-left bg-retro-black text-retro-yellow p-3 font-vt text-lg">
-                <div>Steam ID: {user?.steamid}</div>
+                {user?.platform === 'xbox' ? (
+                  <>
+                    <div>Gamertag: {user?.gamertag}</div>
+                    <div>Gamerscore: {user?.gamerscore?.toLocaleString() || 0}</div>
+                  </>
+                ) : (
+                  <div>Steam ID: {user?.steamid}</div>
+                )}
               </div>
             </div>
           </WindowCard>
@@ -243,6 +261,11 @@ const Dashboard = () => {
               <Link to="/compare">
                 <RetroButton>
                   🔄 COMPARE GAMES
+                </RetroButton>
+              </Link>
+              <Link to="/crossplay">
+                <RetroButton className="bg-green-600 text-white hover:bg-green-500">
+                  🌐 CROSSPLAY GAMES
                 </RetroButton>
               </Link>
             </div>
