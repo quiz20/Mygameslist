@@ -58,14 +58,29 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('platform', 'xbox');
       const response = await fetch(`${API}/auth/xbox/login`);
       const data = await response.json();
+      
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+      
+      // If auto_login is true, we got a token directly
+      if (data.auto_login && data.token) {
+        localStorage.setItem('steam_token', data.token);
+        localStorage.setItem('platform', 'xbox');
+        setToken(data.token);
+        setUser(data.user);
+        setPlatform('xbox');
+        return;
+      }
+      
+      // Fallback for OAuth flow if implemented
       if (data.login_url) {
         window.location.href = data.login_url;
-      } else if (data.error) {
-        alert(data.error);
       }
     } catch (error) {
       console.error('Error initiating Xbox login:', error);
-      alert('Xbox login is not configured. Please add OpenXBL API key.');
+      alert('Xbox login failed. Please try again.');
     }
   };
 
