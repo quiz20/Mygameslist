@@ -1,75 +1,187 @@
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Press+Start+2P&family=VT323&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 body {
     margin: 0;
-    font-family:
-        -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-        "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-        sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    font-family: "VT323", monospace;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: none;
+    image-rendering: pixelated;
+    background-color: #050505;
 }
 
 code {
-    font-family:
-        source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+    font-family: "Courier Prime", monospace;
+}
+
+/* Scanlines overlay effect */
+.scanlines::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+/* Win95 Button Style */
+.btn-win95 {
+    @apply bg-win-grey text-black px-4 py-1 font-vt text-xl uppercase tracking-widest;
+    border-top: 2px solid #FFFFFF;
+    border-left: 2px solid #FFFFFF;
+    border-bottom: 2px solid #808080;
+    border-right: 2px solid #808080;
+}
+
+.btn-win95:active {
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-bottom: 2px solid #FFFFFF;
+    border-right: 2px solid #FFFFFF;
+    background-color: #B0B0B0;
+}
+
+.btn-win95:hover {
+    @apply bg-retro-yellow text-black;
+}
+
+/* Win95 Window Card */
+.window-card {
+    @apply bg-win-grey shadow-retro;
+    border-top: 2px solid #FFFFFF;
+    border-left: 2px solid #FFFFFF;
+    border-bottom: 2px solid #808080;
+    border-right: 2px solid #808080;
+}
+
+.window-titlebar {
+    background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+    @apply text-white px-2 py-1 font-pixel text-xs flex justify-between items-center;
+}
+
+.window-titlebar-yellow {
+    background: linear-gradient(90deg, #050505 0%, #FFD700 100%);
+    @apply text-black px-2 py-1 font-pixel text-xs flex justify-between items-center;
+}
+
+/* Inset input field */
+.input-win95 {
+    @apply bg-white p-2 font-courier;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-bottom: 2px solid #FFFFFF;
+    border-right: 2px solid #FFFFFF;
+}
+
+.input-win95:focus {
+    @apply outline-none bg-yellow-50;
+}
+
+/* Retro table styles */
+.retro-table {
+    @apply w-full font-vt text-lg;
+}
+
+.retro-table th {
+    @apply bg-retro-black text-retro-yellow px-4 py-2 text-left;
+    border: 2px solid #808080;
+}
+
+.retro-table td {
+    @apply bg-white text-black px-4 py-2;
+    border: 1px solid #808080;
+}
+
+.retro-table tr:hover td {
+    @apply bg-retro-yellow;
+}
+
+/* Marquee text */
+.marquee-container {
+    @apply bg-retro-yellow text-black font-pixel text-xs py-2 overflow-hidden whitespace-nowrap;
+    border-bottom: 4px solid #000;
+}
+
+.marquee-text {
+    @apply inline-block animate-marquee;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+}
+
+::-webkit-scrollbar-track {
+    background: #C0C0C0;
+    border: 1px solid #808080;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #C0C0C0;
+    border-top: 2px solid #FFFFFF;
+    border-left: 2px solid #FFFFFF;
+    border-bottom: 2px solid #808080;
+    border-right: 2px solid #808080;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #B0B0B0;
+}
+
+::-webkit-scrollbar-button {
+    background: #C0C0C0;
+    border-top: 2px solid #FFFFFF;
+    border-left: 2px solid #FFFFFF;
+    border-bottom: 2px solid #808080;
+    border-right: 2px solid #808080;
+    height: 16px;
+    width: 16px;
+}
+
+/* Pixel art cursor */
+* {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M0 0v16l4-4h4z' fill='%23000'/%3E%3Cpath d='M1 1v12l3-3h3z' fill='%23fff'/%3E%3C/svg%3E"), auto;
+}
+
+button, a, [role="button"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M6 0v6h3v2h-3v6h4v-4h2v-2h-2v-4h2v-2h-2v-2z' fill='%23000'/%3E%3Cpath d='M7 1v4h2v2h-2v4h2v-3h2v-2h-2v-3h2v-1h-2v-1z' fill='%23fff'/%3E%3C/svg%3E"), pointer;
 }
 
 @layer base {
     :root {
-        --background: 0 0% 100%;
-        --foreground: 0 0% 3.9%;
-        --card: 0 0% 100%;
-        --card-foreground: 0 0% 3.9%;
-        --popover: 0 0% 100%;
-        --popover-foreground: 0 0% 3.9%;
-        --primary: 0 0% 9%;
-        --primary-foreground: 0 0% 98%;
-        --secondary: 0 0% 96.1%;
-        --secondary-foreground: 0 0% 9%;
-        --muted: 0 0% 96.1%;
-        --muted-foreground: 0 0% 45.1%;
-        --accent: 0 0% 96.1%;
-        --accent-foreground: 0 0% 9%;
+        --background: 0 0% 2%;
+        --foreground: 51 100% 50%;
+        --card: 0 0% 75%;
+        --card-foreground: 0 0% 0%;
+        --popover: 0 0% 75%;
+        --popover-foreground: 0 0% 0%;
+        --primary: 51 100% 50%;
+        --primary-foreground: 0 0% 0%;
+        --secondary: 0 0% 75%;
+        --secondary-foreground: 0 0% 0%;
+        --muted: 0 0% 50%;
+        --muted-foreground: 0 0% 25%;
+        --accent: 180 100% 25%;
+        --accent-foreground: 0 0% 100%;
         --destructive: 0 84.2% 60.2%;
         --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 89.8%;
-        --input: 0 0% 89.8%;
-        --ring: 0 0% 3.9%;
-        --chart-1: 12 76% 61%;
-        --chart-2: 173 58% 39%;
-        --chart-3: 197 37% 24%;
-        --chart-4: 43 74% 66%;
-        --chart-5: 27 87% 67%;
-        --radius: 0.5rem;
-    }
-    .dark {
-        --background: 0 0% 3.9%;
-        --foreground: 0 0% 98%;
-        --card: 0 0% 3.9%;
-        --card-foreground: 0 0% 98%;
-        --popover: 0 0% 3.9%;
-        --popover-foreground: 0 0% 98%;
-        --primary: 0 0% 98%;
-        --primary-foreground: 0 0% 9%;
-        --secondary: 0 0% 14.9%;
-        --secondary-foreground: 0 0% 98%;
-        --muted: 0 0% 14.9%;
-        --muted-foreground: 0 0% 63.9%;
-        --accent: 0 0% 14.9%;
-        --accent-foreground: 0 0% 98%;
-        --destructive: 0 62.8% 30.6%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 14.9%;
-        --input: 0 0% 14.9%;
-        --ring: 0 0% 83.1%;
-        --chart-1: 220 70% 50%;
-        --chart-2: 160 60% 45%;
-        --chart-3: 30 80% 55%;
-        --chart-4: 280 65% 60%;
-        --chart-5: 340 75% 55%;
+        --border: 0 0% 50%;
+        --input: 0 0% 75%;
+        --ring: 51 100% 50%;
+        --chart-1: 51 100% 50%;
+        --chart-2: 180 100% 25%;
+        --chart-3: 0 0% 75%;
+        --chart-4: 240 100% 25%;
+        --chart-5: 0 0% 50%;
+        --radius: 0rem;
     }
 }
 
@@ -85,31 +197,5 @@ code {
 @layer base {
     [data-debug-wrapper="true"] {
         display: contents !important;
-    }
-
-    [data-debug-wrapper="true"] > * {
-        margin-left: inherit;
-        margin-right: inherit;
-        margin-top: inherit;
-        margin-bottom: inherit;
-        padding-left: inherit;
-        padding-right: inherit;
-        padding-top: inherit;
-        padding-bottom: inherit;
-        column-gap: inherit;
-        row-gap: inherit;
-        gap: inherit;
-        border-left-width: inherit;
-        border-right-width: inherit;
-        border-top-width: inherit;
-        border-bottom-width: inherit;
-        border-left-style: inherit;
-        border-right-style: inherit;
-        border-top-style: inherit;
-        border-bottom-style: inherit;
-        border-left-color: inherit;
-        border-right-color: inherit;
-        border-top-color: inherit;
-        border-bottom-color: inherit;
     }
 }
