@@ -41,7 +41,7 @@ class SteamGameListAPITester:
             
             if success:
                 data = response.json()
-                success = "My Games List API" in data.get("message", "")
+                success = "MyGamesList API" in data.get("message", "")
                 details = f"Response: {data}" if success else "Invalid response format"
             else:
                 details = f"HTTP {response.status_code}: {response.text[:200]}"
