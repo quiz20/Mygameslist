@@ -25,7 +25,7 @@ const Layout = ({ children }) => {
     <div className="min-h-screen bg-retro-black flex flex-col pb-12">
       {/* Marquee Banner */}
       <MarqueeBanner>
-        ★★★ MYGAMESLIST - 90s EDITION ★★★ LOGGED IN AS: {user?.personaname?.toUpperCase() || user?.gamertag?.toUpperCase()} ({platform?.toUpperCase()}) ★★★ 
+        ★★★ MYGAMESLIST ★★★ LOGGED IN AS: {user?.personaname?.toUpperCase() || user?.gamertag?.toUpperCase()} ★★★ 
         COMPARE YOUR COLLECTION WITH FRIENDS ★★★ FIND CROSSPLAY GAMES ★★★
       </MarqueeBanner>
 

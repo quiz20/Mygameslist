@@ -9,7 +9,7 @@ const LoginPage = () => {
     <div className="min-h-screen bg-retro-black flex flex-col">
       {/* Marquee */}
       <MarqueeBanner>
-        ★★★ WELCOME TO MYGAMESLIST ★★★ THE ULTIMATE GAME LIBRARY TRACKER ★★★ STEAM + XBOX SUPPORT ★★★ COMPARE YOUR GAMES WITH FRIENDS ★★★ TRACK YOUR ACHIEVEMENTS ★★★ 90s STYLE BABY! ★★★
+        ★★★ WELCOME TO MYGAMESLIST ★★★ THE ULTIMATE GAME LIBRARY TRACKER ★★★ STEAM + XBOX SUPPORT ★★★ COMPARE YOUR GAMES WITH FRIENDS ★★★ TRACK YOUR ACHIEVEMENTS ★★★
       </MarqueeBanner>
 
       {/* Main Content */}
@@ -18,20 +18,16 @@ const LoginPage = () => {
           <WindowCard title="MYGAMESLIST.EXE" variant="yellow">
             <div className="text-center">
               {/* Logo/Title */}
-              <h1 className="font-pixel text-2xl text-retro-black mb-2">
+              <h1 className="font-pixel text-2xl text-retro-black mb-6">
                 MYGAMESLIST
               </h1>
-              <p className="font-vt text-2xl text-gray-700 mb-6">
-                ~ 90's EDITION ~
-              </p>
 
-              {/* Decorative pixel art border */}
+              {/* Custom Logo Image */}
               <div className="border-4 border-dashed border-retro-black p-6 mb-6 bg-white">
                 <img 
-                  src="https://images.pexels.com/photos/2728255/pexels-photo-2728255.jpeg" 
-                  alt="Gaming" 
-                  className="w-32 h-32 mx-auto mb-4 object-cover border-4 border-retro-black"
-                  style={{ imageRendering: 'pixelated' }}
+                  src="https://customer-assets.emergentagent.com/job_nineties-gamehub/artifacts/xf2y5ows_Seijo%20stuido%20dark%20them.png" 
+                  alt="MyGamesList Logo" 
+                  className="w-40 h-40 mx-auto mb-4 object-contain"
                 />
                 <p className="font-courier text-sm text-gray-800">
                   Connect your Steam or Xbox account to view your games,
