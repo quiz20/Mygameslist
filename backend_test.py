@@ -197,6 +197,7 @@ class SteamGameListAPITester:
         # Test basic connectivity and configuration
         self.test_api_root()
         self.test_steam_login_url()
+        self.test_xbox_login_endpoint()
         self.test_steam_api_key_configured()
         self.test_cors_headers()
         self.test_database_connection()
