@@ -3,8 +3,8 @@ import { WindowCard, RetroButton } from './RetroUI';
 
 const DonationSection = () => {
   const handleDonate = (amount) => {
-    // For now, this opens a placeholder - you can replace with actual payment link
-    window.open(`https://www.paypal.com/donate?amount=${amount}`, '_blank');
+    // Opens the user's PayPal donation page
+    window.open('https://www.paypal.com/ncp/payment/YCFHPETBSCSTS', '_blank');
   };
 
   return (
