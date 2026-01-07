@@ -1,0 +1,184 @@
+import React, { useState } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { RetroButton, MarqueeBanner } from './RetroUI';
+
+const Layout = ({ children }) => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showStartMenu, setShowStartMenu] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  const isActive = (path) => location.pathname === path;
+
+  return (
+    <div className="min-h-screen bg-retro-black flex flex-col pb-12">
+      {/* Marquee Banner */}
+      <MarqueeBanner>
+        ★★★ MY GAMES LIST - 90s EDITION ★★★ LOGGED IN AS: {user?.personaname?.toUpperCase()} ★★★ 
+        TOTAL GAMES IN LIBRARY ★★★ COMPARE YOUR COLLECTION WITH FRIENDS ★★★
+      </MarqueeBanner>
+
+      {/* Navigation Bar */}
+      <nav className="bg-win-grey border-b-2 border-win-border-dark px-4 py-2">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          {/* Logo */}
+          <Link to="/dashboard" className="flex items-center gap-2">
+            <span className="font-pixel text-sm text-retro-black">MY GAMES LIST</span>
+          </Link>
+
+          {/* Nav Links */}
+          <div className="flex items-center gap-2">
+            <Link to="/dashboard">
+              <RetroButton 
+                className={`text-sm ${isActive('/dashboard') ? 'bg-retro-yellow' : ''}`}
+                data-testid="nav-dashboard"
+              >
+                📊 DASHBOARD
+              </RetroButton>
+            </Link>
+            <Link to="/library">
+              <RetroButton 
+                className={`text-sm ${isActive('/library') ? 'bg-retro-yellow' : ''}`}
+                data-testid="nav-library"
+              >
+                📁 LIBRARY
+              </RetroButton>
+            </Link>
+            <Link to="/friends">
+              <RetroButton 
+                className={`text-sm ${isActive('/friends') ? 'bg-retro-yellow' : ''}`}
+                data-testid="nav-friends"
+              >
+                👥 FRIENDS
+              </RetroButton>
+            </Link>
+            <Link to="/compare">
+              <RetroButton 
+                className={`text-sm ${isActive('/compare') ? 'bg-retro-yellow' : ''}`}
+                data-testid="nav-compare"
+              >
+                🔄 COMPARE
+              </RetroButton>
+            </Link>
+          </div>
+
+          {/* User Info */}
+          <div className="flex items-center gap-3">
+            <img 
+              src={user?.avatar} 
+              alt={user?.personaname}
+              className="w-8 h-8 border-2 border-black"
+            />
+            <span className="font-vt text-lg text-black hidden md:block">
+              {user?.personaname}
+            </span>
+            <RetroButton 
+              onClick={handleLogout} 
+              className="text-sm"
+              data-testid="logout-btn"
+            >
+              LOGOUT
+            </RetroButton>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
+        {children}
+      </main>
+
+      {/* Taskbar */}
+      <div className="fixed bottom-0 left-0 right-0 bg-win-grey border-t-2 border-win-border-light px-2 py-1 flex items-center justify-between z-50">
+        {/* Start Button */}
+        <div className="relative">
+          <button 
+            onClick={() => setShowStartMenu(!showStartMenu)}
+            className="bg-win-grey px-4 py-1 font-pixel text-xs border-t-2 border-l-2 border-win-border-light border-b-2 border-r-2 border-b-win-border-dark border-r-win-border-dark active:border-t-win-border-dark active:border-l-win-border-dark active:border-b-win-border-light active:border-r-win-border-light flex items-center gap-2"
+            data-testid="start-btn"
+          >
+            <span className="text-retro-yellow">▶</span>
+            START
+          </button>
+
+          {/* Start Menu */}
+          {showStartMenu && (
+            <div className="absolute bottom-full left-0 mb-1 bg-win-grey border-t-2 border-l-2 border-win-border-light border-b-2 border-r-2 border-b-win-border-dark border-r-win-border-dark w-48 shadow-retro">
+              <div className="bg-gradient-to-r from-blue-800 to-blue-400 px-2 py-4 text-white font-pixel text-xs writing-mode-vertical transform -rotate-180" style={{ writingMode: 'vertical-lr' }}>
+                MY GAMES LIST
+              </div>
+              <div className="p-1">
+                <Link 
+                  to="/dashboard" 
+                  onClick={() => setShowStartMenu(false)}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  📊 Dashboard
+                </Link>
+                <Link 
+                  to="/library" 
+                  onClick={() => setShowStartMenu(false)}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  📁 My Library
+                </Link>
+                <Link 
+                  to="/friends" 
+                  onClick={() => setShowStartMenu(false)}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  👥 Friends
+                </Link>
+                <Link 
+                  to="/compare" 
+                  onClick={() => setShowStartMenu(false)}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  🔄 Compare Games
+                </Link>
+                <div className="border-t border-win-border-dark my-1" />
+                <button 
+                  onClick={() => { setShowStartMenu(false); handleLogout(); }}
+                  className="block w-full text-left px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  🚪 Logout
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Quick Launch */}
+        <div className="flex items-center gap-1">
+          <Link to="/dashboard" className="p-1 hover:bg-win-border-dark">
+            <span className="text-lg">📊</span>
+          </Link>
+          <Link to="/library" className="p-1 hover:bg-win-border-dark">
+            <span className="text-lg">📁</span>
+          </Link>
+          <Link to="/friends" className="p-1 hover:bg-win-border-dark">
+            <span className="text-lg">👥</span>
+          </Link>
+        </div>
+
+        {/* System Tray */}
+        <div className="flex items-center gap-2 bg-win-grey border-t-2 border-l-2 border-win-border-dark border-b-2 border-r-2 border-b-win-border-light border-r-win-border-light px-2 py-1">
+          <span className="font-vt text-sm text-black">
+            {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        </div>
+      </div>
+
+      {/* Scanlines overlay */}
+      <div className="scanlines pointer-events-none fixed inset-0" />
+    </div>
+  );
+};
+
+export default Layout;
