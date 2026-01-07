@@ -152,6 +152,27 @@ class SteamGameListAPITester:
             self.log_test("CORS Configuration", False, f"Exception: {str(e)}")
             return False
 
+    def test_xbox_login_endpoint(self):
+        """Test Xbox login endpoint"""
+        try:
+            response = requests.get(f"{self.api_url}/auth/xbox/login", timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                # Should return error message since OPENXBL_API_KEY is not provided
+                success = "error" in data and "Xbox integration not configured" in data.get("error", "")
+                details = f"Xbox login response: {data}" if success else f"Unexpected response: {data}"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Xbox Login Endpoint", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Xbox Login Endpoint", False, f"Exception: {str(e)}")
+            return False
+
     def test_database_connection(self):
         """Test if backend can connect to database (indirect test via API)"""
         try:
