@@ -1,13 +1,13 @@
 {
-  "total_tests": 10,
-  "passed_tests": 8,
-  "failed_tests": 2,
-  "success_rate": 80.0,
+  "total_tests": 11,
+  "passed_tests": 10,
+  "failed_tests": 1,
+  "success_rate": 90.9,
   "test_details": [
     {
       "test": "API Root Endpoint",
-      "passed": false,
-      "details": "Invalid response format",
+      "passed": true,
+      "details": "Response: {'message': 'MyGamesList API - 90s Edition'}",
       "expected_status": 200,
       "actual_status": 200
     },
@@ -15,6 +15,13 @@
       "test": "Steam Login URL Generation",
       "passed": true,
       "details": "Login URL generated: https://steamcommunity.com/openid/login?openid.ns=http%3A%2F%2Fspecs.openid.net%2Fauth%2F2.0&openid....",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Xbox Login Endpoint",
+      "passed": true,
+      "details": "Xbox login response: {'error': 'Xbox integration not configured. Please add OPENXBL_API_KEY to backend .env file.'}",
       "expected_status": 200,
       "actual_status": 200
     },
