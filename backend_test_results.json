@@ -1,0 +1,78 @@
+{
+  "total_tests": 10,
+  "passed_tests": 9,
+  "failed_tests": 1,
+  "success_rate": 90.0,
+  "test_details": [
+    {
+      "test": "API Root Endpoint",
+      "passed": true,
+      "details": "Response: {'message': 'My Games List API - 90s Edition'}",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Steam Login URL Generation",
+      "passed": true,
+      "details": "Login URL generated: https://steamcommunity.com/openid/login?openid.ns=http%3A%2F%2Fspecs.openid.net%2Fauth%2F2.0&openid....",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Steam API Key Configuration",
+      "passed": true,
+      "details": "Steam API key valid, got 1 player(s)",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "CORS Configuration",
+      "passed": false,
+      "details": "CORS headers: {'Access-Control-Allow-Origin': None, 'Access-Control-Allow-Methods': None, 'Access-Control-Allow-Headers': None}",
+      "expected_status": "200 or 204",
+      "actual_status": 405
+    },
+    {
+      "test": "Database Connection",
+      "passed": true,
+      "details": "Database connection appears healthy",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Protected Route /auth/me",
+      "passed": true,
+      "details": "Correctly returns 401 Unauthorized",
+      "expected_status": 401,
+      "actual_status": 401
+    },
+    {
+      "test": "Protected Route /games/library",
+      "passed": true,
+      "details": "Correctly returns 401 Unauthorized",
+      "expected_status": 401,
+      "actual_status": 401
+    },
+    {
+      "test": "Protected Route /games/recent",
+      "passed": true,
+      "details": "Correctly returns 401 Unauthorized",
+      "expected_status": 401,
+      "actual_status": 401
+    },
+    {
+      "test": "Protected Route /friends",
+      "passed": true,
+      "details": "Correctly returns 401 Unauthorized",
+      "expected_status": 401,
+      "actual_status": 401
+    },
+    {
+      "test": "Protected Route /stats/overview",
+      "passed": true,
+      "details": "Correctly returns 401 Unauthorized",
+      "expected_status": 401,
+      "actual_status": 401
+    }
+  ]
+}
