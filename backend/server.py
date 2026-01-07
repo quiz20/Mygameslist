@@ -26,6 +26,7 @@ db = client[os.environ['DB_NAME']]
 
 # Steam API config
 STEAM_API_KEY = os.environ.get('STEAM_API_KEY', '')
+OPENXBL_API_KEY = os.environ.get('OPENXBL_API_KEY', '')
 JWT_SECRET = os.environ.get('JWT_SECRET', 'default-secret-key')
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
 JWT_ALGORITHM = "HS256"
@@ -51,11 +52,15 @@ http_client = httpx.AsyncClient(timeout=30.0)
 
 class User(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    steamid: str
+    steamid: Optional[str] = None
+    xuid: Optional[str] = None
+    platform: str = "steam"
     personaname: str
+    gamertag: Optional[str] = None
     avatar: str
     avatarfull: str
     profileurl: str
+    gamerscore: Optional[int] = 0
     created_at: str
     last_login: str
 
@@ -98,31 +103,32 @@ class TokenData(BaseModel):
 
 # ==================== Auth Helpers ====================
 
-def create_jwt_token(steamid: str) -> str:
+def create_jwt_token(user_id: str, platform: str = "steam") -> str:
     expiration = datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
     payload = {
-        "sub": steamid,
+        "sub": user_id,
+        "platform": platform,
         "exp": expiration,
         "iat": datetime.now(timezone.utc)
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
-def verify_jwt_token(token: str) -> Optional[str]:
+def verify_jwt_token(token: str) -> Optional[dict]:
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return payload.get("sub")
+        return {"user_id": payload.get("sub"), "platform": payload.get("platform", "steam")}
     except JWTError:
         return None
 
-async def get_current_user(request: Request) -> str:
+async def get_current_user(request: Request) -> dict:
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Not authenticated")
     token = auth_header.split(" ")[1]
-    steamid = verify_jwt_token(token)
-    if not steamid:
+    token_data = verify_jwt_token(token)
+    if not token_data:
         raise HTTPException(status_code=401, detail="Invalid token")
-    return steamid
+    return token_data
 
 # ==================== Steam API Helpers ====================
 
@@ -201,7 +207,74 @@ async def get_recently_played(steamid: str) -> List[dict]:
         logger.error(f"Error fetching recently played games: {e}")
         return []
 
-# ==================== Auth Routes ====================
+# ==================== Xbox API Helpers ====================
+
+async def xbox_get_account(api_key: str) -> dict:
+    """Get Xbox account info"""
+    url = "https://xbl.io/api/v2/account"
+    headers = {"x-authorization": api_key, "Accept": "application/json"}
+    try:
+        response = await http_client.get(url, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.error(f"Error fetching Xbox account: {e}")
+        return {}
+
+async def xbox_get_friends(api_key: str) -> List[dict]:
+    """Get Xbox friends list"""
+    url = "https://xbl.io/api/v2/friends"
+    headers = {"x-authorization": api_key, "Accept": "application/json"}
+    try:
+        response = await http_client.get(url, headers=headers)
+        response.raise_for_status()
+        data = response.json()
+        return data.get("people", [])
+    except Exception as e:
+        logger.error(f"Error fetching Xbox friends: {e}")
+        return []
+
+async def xbox_get_title_history(api_key: str, xuid: str = None) -> List[dict]:
+    """Get Xbox title/game history"""
+    url = "https://xbl.io/api/v2/player/titleHistory"
+    if xuid:
+        url = f"https://xbl.io/api/v2/player/titleHistory/{xuid}"
+    headers = {"x-authorization": api_key, "Accept": "application/json"}
+    try:
+        response = await http_client.get(url, headers=headers)
+        response.raise_for_status()
+        data = response.json()
+        return data.get("titles", [])
+    except Exception as e:
+        logger.error(f"Error fetching Xbox title history: {e}")
+        return []
+
+async def xbox_get_achievements(api_key: str) -> List[dict]:
+    """Get Xbox achievements"""
+    url = "https://xbl.io/api/v2/achievements"
+    headers = {"x-authorization": api_key, "Accept": "application/json"}
+    try:
+        response = await http_client.get(url, headers=headers)
+        response.raise_for_status()
+        data = response.json()
+        return data.get("titles", [])
+    except Exception as e:
+        logger.error(f"Error fetching Xbox achievements: {e}")
+        return []
+
+async def xbox_search_player(api_key: str, gamertag: str) -> dict:
+    """Search for Xbox player by gamertag"""
+    url = f"https://xbl.io/api/v2/search/{gamertag}"
+    headers = {"x-authorization": api_key, "Accept": "application/json"}
+    try:
+        response = await http_client.get(url, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.error(f"Error searching Xbox player: {e}")
+        return {}
+
+# ==================== Steam Auth Routes ====================
 
 @api_router.get("/auth/login")
 async def steam_login():
@@ -252,6 +325,7 @@ async def validate_steam_login(request: Request):
     # Store/update user in database
     user_doc = {
         "steamid": steamid,
+        "platform": "steam",
         "personaname": player.get("personaname", ""),
         "avatar": player.get("avatar", ""),
         "avatarfull": player.get("avatarfull", ""),
@@ -266,17 +340,87 @@ async def validate_steam_login(request: Request):
     )
     
     # Create JWT token
-    token = create_jwt_token(steamid)
+    token = create_jwt_token(steamid, "steam")
     
     return {
         "token": token,
         "user": user_doc
     }
 
+# ==================== Xbox Auth Routes ====================
+
+@api_router.get("/auth/xbox/login")
+async def xbox_login():
+    """Get Xbox login info - OpenXBL uses API key directly"""
+    if not OPENXBL_API_KEY:
+        return {"error": "Xbox integration not configured. Please add OPENXBL_API_KEY to backend .env file."}
+    
+    # For OpenXBL, we use API key directly - no OAuth flow needed for personal use
+    # The user needs to get their own API key from xbl.io
+    return {
+        "login_url": None,
+        "message": "Xbox login uses API key authentication. Please enter your OpenXBL API key.",
+        "info": "Get your API key from https://xbl.io/console"
+    }
+
+@api_router.post("/auth/xbox/validate")
+async def validate_xbox_key(request: Request):
+    """Validate Xbox API key and create session"""
+    body = await request.json()
+    api_key = body.get("api_key", OPENXBL_API_KEY)
+    
+    if not api_key:
+        raise HTTPException(status_code=400, detail="No API key provided")
+    
+    # Verify key by fetching account info
+    account_data = await xbox_get_account(api_key)
+    
+    if not account_data or "profileUsers" not in account_data:
+        raise HTTPException(status_code=401, detail="Invalid Xbox API key")
+    
+    profile = account_data["profileUsers"][0]
+    xuid = profile.get("id")
+    settings = {s["id"]: s.get("value", "") for s in profile.get("settings", [])}
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    user_doc = {
+        "xuid": xuid,
+        "platform": "xbox",
+        "personaname": settings.get("Gamertag", "Xbox User"),
+        "gamertag": settings.get("Gamertag", ""),
+        "avatar": settings.get("GameDisplayPicRaw", ""),
+        "avatarfull": settings.get("GameDisplayPicRaw", ""),
+        "profileurl": f"https://account.xbox.com/profile?gamertag={settings.get('Gamertag', '')}",
+        "gamerscore": int(settings.get("Gamerscore", 0)),
+        "xbox_api_key": api_key,  # Store for future API calls
+        "last_login": now
+    }
+    
+    await db.users.update_one(
+        {"xuid": xuid},
+        {"$set": user_doc, "$setOnInsert": {"created_at": now}},
+        upsert=True
+    )
+    
+    token = create_jwt_token(xuid, "xbox")
+    
+    return {
+        "token": token,
+        "user": {k: v for k, v in user_doc.items() if k != "xbox_api_key"}
+    }
+
 @api_router.get("/auth/me")
-async def get_current_user_info(steamid: str = Depends(get_current_user)):
+async def get_current_user_info(token_data: dict = Depends(get_current_user)):
     """Get current authenticated user info"""
-    user = await db.users.find_one({"steamid": steamid}, {"_id": 0})
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id}, {"_id": 0, "xbox_api_key": 0})
+    else:
+        user = await db.users.find_one({"steamid": user_id}, {"_id": 0})
+    
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return user
@@ -284,51 +428,107 @@ async def get_current_user_info(steamid: str = Depends(get_current_user)):
 # ==================== Games Routes ====================
 
 @api_router.get("/games/library")
-async def get_game_library(steamid: str = Depends(get_current_user)):
+async def get_game_library(token_data: dict = Depends(get_current_user)):
     """Get user's game library with hours played"""
-    games = await get_owned_games(steamid)
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
     
-    # Format games data
-    formatted_games = []
-    for game in games:
-        formatted_games.append({
-            "appid": game.get("appid"),
-            "name": game.get("name", "Unknown Game"),
-            "playtime_forever": game.get("playtime_forever", 0),
-            "playtime_2weeks": game.get("playtime_2weeks", 0),
-            "img_icon_url": f"https://media.steampowered.com/steamcommunity/public/images/apps/{game.get('appid')}/{game.get('img_icon_url')}.jpg" if game.get('img_icon_url') else "",
-            "img_logo_url": f"https://steamcdn-a.akamaihd.net/steam/apps/{game.get('appid')}/header.jpg"
-        })
-    
-    # Sort by playtime
-    formatted_games.sort(key=lambda x: x["playtime_forever"], reverse=True)
-    
-    return {
-        "games": formatted_games,
-        "total_games": len(formatted_games),
-        "total_playtime": sum(g["playtime_forever"] for g in formatted_games)
-    }
+    if platform == "xbox":
+        # Get Xbox games
+        user = await db.users.find_one({"xuid": user_id})
+        if not user or not user.get("xbox_api_key"):
+            raise HTTPException(status_code=401, detail="Xbox authentication required")
+        
+        titles = await xbox_get_title_history(user["xbox_api_key"])
+        formatted_games = []
+        for title in titles:
+            formatted_games.append({
+                "appid": title.get("titleId"),
+                "name": title.get("name", "Unknown Game"),
+                "playtime_forever": title.get("minutesPlayed", 0),
+                "playtime_2weeks": 0,
+                "img_icon_url": title.get("displayImage", ""),
+                "img_logo_url": title.get("displayImage", ""),
+                "platform": "xbox"
+            })
+        
+        formatted_games.sort(key=lambda x: x["playtime_forever"], reverse=True)
+        
+        return {
+            "games": formatted_games,
+            "total_games": len(formatted_games),
+            "total_playtime": sum(g["playtime_forever"] for g in formatted_games),
+            "platform": "xbox"
+        }
+    else:
+        # Get Steam games
+        games = await get_owned_games(user_id)
+        
+        formatted_games = []
+        for game in games:
+            formatted_games.append({
+                "appid": game.get("appid"),
+                "name": game.get("name", "Unknown Game"),
+                "playtime_forever": game.get("playtime_forever", 0),
+                "playtime_2weeks": game.get("playtime_2weeks", 0),
+                "img_icon_url": f"https://media.steampowered.com/steamcommunity/public/images/apps/{game.get('appid')}/{game.get('img_icon_url')}.jpg" if game.get('img_icon_url') else "",
+                "img_logo_url": f"https://steamcdn-a.akamaihd.net/steam/apps/{game.get('appid')}/header.jpg",
+                "platform": "steam"
+            })
+        
+        formatted_games.sort(key=lambda x: x["playtime_forever"], reverse=True)
+        
+        return {
+            "games": formatted_games,
+            "total_games": len(formatted_games),
+            "total_playtime": sum(g["playtime_forever"] for g in formatted_games),
+            "platform": "steam"
+        }
 
 @api_router.get("/games/recent")
-async def get_recent_games(steamid: str = Depends(get_current_user)):
+async def get_recent_games(token_data: dict = Depends(get_current_user)):
     """Get recently played games"""
-    games = await get_recently_played(steamid)
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
     
-    formatted_games = []
-    for game in games:
-        formatted_games.append({
-            "appid": game.get("appid"),
-            "name": game.get("name", "Unknown Game"),
-            "playtime_forever": game.get("playtime_forever", 0),
-            "playtime_2weeks": game.get("playtime_2weeks", 0),
-            "img_icon_url": f"https://media.steampowered.com/steamcommunity/public/images/apps/{game.get('appid')}/{game.get('img_icon_url')}.jpg" if game.get('img_icon_url') else "",
-            "img_logo_url": f"https://steamcdn-a.akamaihd.net/steam/apps/{game.get('appid')}/header.jpg"
-        })
-    
-    return {"games": formatted_games}
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id})
+        if not user or not user.get("xbox_api_key"):
+            return {"games": []}
+        
+        titles = await xbox_get_title_history(user["xbox_api_key"])
+        # Get most recent titles (first 10)
+        formatted_games = []
+        for title in titles[:10]:
+            formatted_games.append({
+                "appid": title.get("titleId"),
+                "name": title.get("name", "Unknown Game"),
+                "playtime_forever": title.get("minutesPlayed", 0),
+                "playtime_2weeks": 0,
+                "img_icon_url": title.get("displayImage", ""),
+                "img_logo_url": title.get("displayImage", ""),
+                "platform": "xbox"
+            })
+        return {"games": formatted_games}
+    else:
+        games = await get_recently_played(user_id)
+        
+        formatted_games = []
+        for game in games:
+            formatted_games.append({
+                "appid": game.get("appid"),
+                "name": game.get("name", "Unknown Game"),
+                "playtime_forever": game.get("playtime_forever", 0),
+                "playtime_2weeks": game.get("playtime_2weeks", 0),
+                "img_icon_url": f"https://media.steampowered.com/steamcommunity/public/images/apps/{game.get('appid')}/{game.get('img_icon_url')}.jpg" if game.get('img_icon_url') else "",
+                "img_logo_url": f"https://steamcdn-a.akamaihd.net/steam/apps/{game.get('appid')}/header.jpg",
+                "platform": "steam"
+            })
+        
+        return {"games": formatted_games}
 
 @api_router.get("/games/profile/{target_steamid}")
-async def get_profile_games(target_steamid: str, steamid: str = Depends(get_current_user)):
+async def get_profile_games(target_steamid: str, token_data: dict = Depends(get_current_user)):
     """Get another user's game library (for comparison)"""
     games = await get_owned_games(target_steamid)
     
@@ -352,10 +552,12 @@ async def get_profile_games(target_steamid: str, steamid: str = Depends(get_curr
     }
 
 @api_router.get("/games/compare/{target_steamid}")
-async def compare_games(target_steamid: str, steamid: str = Depends(get_current_user)):
+async def compare_games(target_steamid: str, token_data: dict = Depends(get_current_user)):
     """Compare games between current user and another Steam user"""
+    user_id = token_data["user_id"]
+    
     # Get both users' games
-    my_games = await get_owned_games(steamid)
+    my_games = await get_owned_games(user_id)
     their_games = await get_owned_games(target_steamid)
     
     my_appids = {g["appid"] for g in my_games}
@@ -401,50 +603,86 @@ async def compare_games(target_steamid: str, steamid: str = Depends(get_current_
 # ==================== Friends Routes ====================
 
 @api_router.get("/friends")
-async def get_friends(steamid: str = Depends(get_current_user)):
-    """Get user's Steam friends list with profile info"""
-    friends = await get_friend_list(steamid)
+async def get_friends(token_data: dict = Depends(get_current_user)):
+    """Get user's friends list with profile info"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
     
-    if not friends:
-        return {"friends": []}
-    
-    # Get friend summaries in batches
-    friend_ids = [f["steamid"] for f in friends]
-    friend_info = {}
-    
-    # Batch requests (max 100 per request)
-    for i in range(0, len(friend_ids), 100):
-        batch = friend_ids[i:i+100]
-        summaries = await get_player_summaries(batch)
-        for s in summaries:
-            friend_info[s["steamid"]] = s
-    
-    # Combine friend data
-    formatted_friends = []
-    for friend in friends:
-        fid = friend["steamid"]
-        info = friend_info.get(fid, {})
-        formatted_friends.append({
-            "steamid": fid,
-            "personaname": info.get("personaname", "Unknown"),
-            "avatar": info.get("avatar", ""),
-            "avatarfull": info.get("avatarfull", ""),
-            "profileurl": info.get("profileurl", ""),
-            "personastate": info.get("personastate", 0),
-            "friend_since": friend.get("friend_since", 0)
-        })
-    
-    # Sort by persona state (online first) then by name
-    formatted_friends.sort(key=lambda x: (-x["personastate"], x["personaname"].lower()))
-    
-    return {"friends": formatted_friends}
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id})
+        if not user or not user.get("xbox_api_key"):
+            return {"friends": []}
+        
+        friends = await xbox_get_friends(user["xbox_api_key"])
+        formatted_friends = []
+        for friend in friends:
+            formatted_friends.append({
+                "steamid": friend.get("xuid", ""),
+                "xuid": friend.get("xuid", ""),
+                "personaname": friend.get("gamertag", "Unknown"),
+                "avatar": friend.get("displayPicRaw", ""),
+                "avatarfull": friend.get("displayPicRaw", ""),
+                "profileurl": f"https://account.xbox.com/profile?gamertag={friend.get('gamertag', '')}",
+                "personastate": 1 if friend.get("presenceState") == "Online" else 0,
+                "friend_since": 0,
+                "platform": "xbox"
+            })
+        return {"friends": formatted_friends}
+    else:
+        friends = await get_friend_list(user_id)
+        
+        if not friends:
+            return {"friends": []}
+        
+        # Get friend summaries in batches
+        friend_ids = [f["steamid"] for f in friends]
+        friend_info = {}
+        
+        # Batch requests (max 100 per request)
+        for i in range(0, len(friend_ids), 100):
+            batch = friend_ids[i:i+100]
+            summaries = await get_player_summaries(batch)
+            for s in summaries:
+                friend_info[s["steamid"]] = s
+        
+        # Combine friend data
+        formatted_friends = []
+        for friend in friends:
+            fid = friend["steamid"]
+            info = friend_info.get(fid, {})
+            formatted_friends.append({
+                "steamid": fid,
+                "personaname": info.get("personaname", "Unknown"),
+                "avatar": info.get("avatar", ""),
+                "avatarfull": info.get("avatarfull", ""),
+                "profileurl": info.get("profileurl", ""),
+                "personastate": info.get("personastate", 0),
+                "friend_since": friend.get("friend_since", 0),
+                "platform": "steam"
+            })
+        
+        # Sort by persona state (online first) then by name
+        formatted_friends.sort(key=lambda x: (-x["personastate"], x["personaname"].lower()))
+        
+        return {"friends": formatted_friends}
 
 # ==================== Achievements Routes ====================
 
 @api_router.get("/achievements/{appid}")
-async def get_game_achievements(appid: int, steamid: str = Depends(get_current_user)):
+async def get_game_achievements(appid: int, token_data: dict = Depends(get_current_user)):
     """Get achievements for a specific game"""
-    achievements_data = await get_player_achievements(steamid, appid)
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id})
+        if not user or not user.get("xbox_api_key"):
+            return {"gamename": "Unknown Game", "achievements": [], "total": 0, "achieved_count": 0}
+        
+        # Xbox achievements would need different endpoint
+        return {"gamename": "Xbox Game", "achievements": [], "total": 0, "achieved_count": 0, "note": "Xbox achievements coming soon"}
+    
+    achievements_data = await get_player_achievements(user_id, appid)
     
     if not achievements_data.get("achievements"):
         return {
@@ -491,40 +729,88 @@ async def get_game_achievements(appid: int, steamid: str = Depends(get_current_u
 # ==================== Stats Routes ====================
 
 @api_router.get("/stats/overview")
-async def get_stats_overview(steamid: str = Depends(get_current_user)):
+async def get_stats_overview(token_data: dict = Depends(get_current_user)):
     """Get overview statistics for the user"""
-    games = await get_owned_games(steamid)
-    recent = await get_recently_played(steamid)
-    friends = await get_friend_list(steamid)
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
     
-    total_playtime = sum(g.get("playtime_forever", 0) for g in games)
-    recent_playtime = sum(g.get("playtime_2weeks", 0) for g in recent)
-    
-    # Most played game
-    most_played = None
-    if games:
-        sorted_games = sorted(games, key=lambda x: x.get("playtime_forever", 0), reverse=True)
-        if sorted_games:
-            mp = sorted_games[0]
-            most_played = {
-                "appid": mp.get("appid"),
-                "name": mp.get("name", "Unknown"),
-                "playtime_forever": mp.get("playtime_forever", 0),
-                "img_logo_url": f"https://steamcdn-a.akamaihd.net/steam/apps/{mp.get('appid')}/header.jpg"
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id})
+        if not user or not user.get("xbox_api_key"):
+            return {
+                "total_games": 0,
+                "total_playtime_minutes": 0,
+                "total_playtime_hours": 0,
+                "recent_playtime_minutes": 0,
+                "recent_playtime_hours": 0,
+                "friends_count": 0,
+                "gamerscore": user.get("gamerscore", 0) if user else 0,
+                "most_played_game": None,
+                "platform": "xbox"
             }
-    
-    return {
-        "total_games": len(games),
-        "total_playtime_minutes": total_playtime,
-        "total_playtime_hours": round(total_playtime / 60, 1),
-        "recent_playtime_minutes": recent_playtime,
-        "recent_playtime_hours": round(recent_playtime / 60, 1),
-        "friends_count": len(friends),
-        "most_played_game": most_played
-    }
+        
+        titles = await xbox_get_title_history(user["xbox_api_key"])
+        friends = await xbox_get_friends(user["xbox_api_key"])
+        
+        total_playtime = sum(t.get("minutesPlayed", 0) for t in titles)
+        
+        most_played = None
+        if titles:
+            sorted_titles = sorted(titles, key=lambda x: x.get("minutesPlayed", 0), reverse=True)
+            if sorted_titles:
+                mp = sorted_titles[0]
+                most_played = {
+                    "appid": mp.get("titleId"),
+                    "name": mp.get("name", "Unknown"),
+                    "playtime_forever": mp.get("minutesPlayed", 0),
+                    "img_logo_url": mp.get("displayImage", "")
+                }
+        
+        return {
+            "total_games": len(titles),
+            "total_playtime_minutes": total_playtime,
+            "total_playtime_hours": round(total_playtime / 60, 1),
+            "recent_playtime_minutes": 0,
+            "recent_playtime_hours": 0,
+            "friends_count": len(friends),
+            "gamerscore": user.get("gamerscore", 0),
+            "most_played_game": most_played,
+            "platform": "xbox"
+        }
+    else:
+        games = await get_owned_games(user_id)
+        recent = await get_recently_played(user_id)
+        friends = await get_friend_list(user_id)
+        
+        total_playtime = sum(g.get("playtime_forever", 0) for g in games)
+        recent_playtime = sum(g.get("playtime_2weeks", 0) for g in recent)
+        
+        # Most played game
+        most_played = None
+        if games:
+            sorted_games = sorted(games, key=lambda x: x.get("playtime_forever", 0), reverse=True)
+            if sorted_games:
+                mp = sorted_games[0]
+                most_played = {
+                    "appid": mp.get("appid"),
+                    "name": mp.get("name", "Unknown"),
+                    "playtime_forever": mp.get("playtime_forever", 0),
+                    "img_logo_url": f"https://steamcdn-a.akamaihd.net/steam/apps/{mp.get('appid')}/header.jpg"
+                }
+        
+        return {
+            "total_games": len(games),
+            "total_playtime_minutes": total_playtime,
+            "total_playtime_hours": round(total_playtime / 60, 1),
+            "recent_playtime_minutes": recent_playtime,
+            "recent_playtime_hours": round(recent_playtime / 60, 1),
+            "friends_count": len(friends),
+            "most_played_game": most_played,
+            "platform": "steam"
+        }
 
 @api_router.get("/profile/{target_steamid}")
-async def get_profile(target_steamid: str, steamid: str = Depends(get_current_user)):
+async def get_profile(target_steamid: str, token_data: dict = Depends(get_current_user)):
     """Get another user's public profile"""
     profiles = await get_player_summaries([target_steamid])
     if not profiles:
@@ -544,7 +830,7 @@ async def get_profile(target_steamid: str, steamid: str = Depends(get_current_us
 
 @api_router.get("/")
 async def root():
-    return {"message": "My Games List API - 90s Edition"}
+    return {"message": "MyGamesList API - 90s Edition"}
 
 # Include the router in the main app
 app.include_router(api_router)
