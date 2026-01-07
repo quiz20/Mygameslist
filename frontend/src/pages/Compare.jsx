@@ -8,11 +8,13 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const Compare = () => {
-  const { token } = useAuth();
+  const { token, platform } = useAuth();
   const { steamid: paramSteamId } = useParams();
-  const [targetSteamId, setTargetSteamId] = useState(paramSteamId || '');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
   const [compareData, setCompareData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('shared');
 
@@ -22,14 +24,56 @@ const Compare = () => {
     }
   }, [paramSteamId]);
 
-  const compareGames = async (steamid) => {
-    if (!steamid) return;
+  const searchUsers = async () => {
+    if (!searchQuery.trim()) return;
+    
+    setSearching(true);
+    setError(null);
+    setSearchResults([]);
+    
+    try {
+      const response = await fetch(`${API}/search/users?query=${encodeURIComponent(searchQuery)}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setSearchResults(data.results || []);
+        if (data.results?.length === 0) {
+          setError('No users found. Try a different name or enter a Steam ID directly.');
+        }
+      } else {
+        // If search fails, try direct comparison with the query as Steam ID
+        setSearchResults([{
+          steamid: searchQuery,
+          personaname: `Steam ID: ${searchQuery}`,
+          avatar: '',
+          type: 'direct'
+        }]);
+      }
+    } catch (error) {
+      console.error('Error searching users:', error);
+      // Fallback: treat query as Steam ID
+      setSearchResults([{
+        steamid: searchQuery,
+        personaname: `Steam ID: ${searchQuery}`,
+        avatar: '',
+        type: 'direct'
+      }]);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const compareGames = async (targetId) => {
+    if (!targetId) return;
     
     setLoading(true);
     setError(null);
+    setSearchResults([]);
     
     try {
-      const response = await fetch(`${API}/games/compare/${steamid}`, {
+      const response = await fetch(`${API}/games/compare/${targetId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
@@ -48,10 +92,13 @@ const Compare = () => {
     }
   };
 
-  const handleCompare = () => {
-    if (targetSteamId) {
-      compareGames(targetSteamId);
-    }
+  const handleSearch = (e) => {
+    e.preventDefault();
+    searchUsers();
+  };
+
+  const handleSelectUser = (user) => {
+    compareGames(user.steamid || user.xuid);
   };
 
   const formatPlaytime = (minutes) => {
@@ -85,27 +132,62 @@ const Compare = () => {
         <WindowCard title="COMPARE GAMES.EXE" variant="yellow">
           <div className="space-y-4">
             <p className="font-vt text-lg text-black">
-              Enter a Steam ID or Profile URL to compare your game library with another user.
+              Search for a friend by their username or enter a Steam ID to compare your game libraries.
             </p>
             
-            <div className="flex gap-4 flex-wrap">
+            <form onSubmit={handleSearch} className="flex gap-4 flex-wrap">
               <RetroInput
                 type="text"
-                placeholder="Enter Steam ID (e.g., 76561198...)"
-                value={targetSteamId}
-                onChange={(e) => setTargetSteamId(e.target.value)}
+                placeholder="Enter username or Steam ID..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="flex-1 min-w-64"
-                data-testid="steamid-input"
+                data-testid="search-input"
               />
               <RetroButton 
-                onClick={handleCompare} 
+                type="submit"
                 variant="primary"
-                disabled={loading || !targetSteamId}
-                data-testid="compare-btn"
+                disabled={searching || !searchQuery.trim()}
+                data-testid="search-btn"
               >
-                {loading ? 'COMPARING...' : '🔄 COMPARE'}
+                {searching ? 'SEARCHING...' : '🔍 SEARCH'}
               </RetroButton>
-            </div>
+            </form>
+
+            {/* Search Results */}
+            {searchResults.length > 0 && !compareData && (
+              <div className="bg-white border-2 border-win-border-dark p-4">
+                <div className="font-vt text-lg text-black mb-2">Search Results:</div>
+                <div className="space-y-2">
+                  {searchResults.map((user, idx) => (
+                    <div 
+                      key={user.steamid || user.xuid || idx}
+                      className="flex items-center gap-4 p-2 border border-win-border-dark hover:bg-retro-yellow cursor-pointer"
+                      onClick={() => handleSelectUser(user)}
+                    >
+                      {user.avatar && (
+                        <img 
+                          src={user.avatar} 
+                          alt={user.personaname}
+                          className="w-10 h-10 border border-black"
+                        />
+                      )}
+                      <div className="flex-1">
+                        <div className="font-vt text-lg text-black">{user.personaname}</div>
+                        {user.type !== 'direct' && (
+                          <div className="font-courier text-xs text-gray-600">
+                            {user.steamid || user.xuid}
+                          </div>
+                        )}
+                      </div>
+                      <RetroButton className="text-sm">
+                        COMPARE
+                      </RetroButton>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {error && (
               <div className="bg-red-100 border-2 border-red-500 p-3 font-vt text-lg text-red-700">
@@ -130,20 +212,30 @@ const Compare = () => {
           <>
             {/* Target User Info */}
             <WindowCard title="COMPARING WITH" variant="teal">
-              <div className="flex items-center gap-4">
-                <img 
-                  src={compareData.target_user.avatar} 
-                  alt={compareData.target_user.personaname}
-                  className="w-16 h-16 border-2 border-black"
-                />
-                <div>
-                  <h3 className="font-pixel text-lg text-black">
-                    {compareData.target_user.personaname}
-                  </h3>
-                  <div className="font-courier text-sm text-gray-700">
-                    Steam ID: {compareData.target_user.steamid}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  {compareData.target_user.avatar && (
+                    <img 
+                      src={compareData.target_user.avatar} 
+                      alt={compareData.target_user.personaname}
+                      className="w-16 h-16 border-2 border-black"
+                    />
+                  )}
+                  <div>
+                    <h3 className="font-pixel text-lg text-black">
+                      {compareData.target_user.personaname}
+                    </h3>
+                    <div className="font-courier text-sm text-gray-700">
+                      ID: {compareData.target_user.steamid}
+                    </div>
                   </div>
                 </div>
+                <RetroButton onClick={() => {
+                  setCompareData(null);
+                  setSearchQuery('');
+                }}>
+                  ← NEW SEARCH
+                </RetroButton>
               </div>
             </WindowCard>
 
@@ -215,16 +307,17 @@ const Compare = () => {
         )}
 
         {/* Empty State */}
-        {!compareData && !loading && !error && (
+        {!compareData && !loading && !error && searchResults.length === 0 && (
           <WindowCard title="HOW TO USE" variant="default">
             <div className="font-vt text-lg text-black space-y-4 p-4">
-              <p>1. Find the Steam ID of the user you want to compare with</p>
-              <p>2. Enter their Steam ID in the input field above</p>
-              <p>3. Click COMPARE to see shared games!</p>
+              <p>1. Enter a username or Steam ID in the search box above</p>
+              <p>2. Click SEARCH to find players</p>
+              <p>3. Select a player from the results to compare games!</p>
               <div className="mt-4 bg-retro-black text-retro-yellow p-4">
-                <p className="font-pixel text-sm mb-2">TIP:</p>
-                <p>You can find Steam IDs from profile URLs like:</p>
-                <p className="font-courier">steamcommunity.com/profiles/[STEAM_ID]</p>
+                <p className="font-pixel text-sm mb-2">TIPS:</p>
+                <p>• Search by Steam username or gamertag</p>
+                <p>• You can also paste a Steam ID directly</p>
+                <p>• Compare with friends from your friends list page</p>
               </div>
             </div>
           </WindowCard>
