@@ -1,0 +1,164 @@
+{
+  "project_name": "My Games List - Retro Edition",
+  "design_philosophy": {
+    "name": "Steam 95 - The Yellow Edition",
+    "description": "A fusion of Windows 95 structural brutalism with a high-contrast Cyberpunk Yellow/Black arcade aesthetic. It feels like a hacked OS from 1998 running a secret gaming database.",
+    "core_principles": [
+      "Raw Functionality: Exposed grids, visible borders, no smoothing.",
+      "Nostalgic Friction: Use marquees, pixel fonts, and beveled edges.",
+      "High Contrast: Yellow on Black for impact, Grey for structure.",
+      "Gamification: UI elements should feel like game HUDs or OS dialogs."
+    ]
+  },
+  "typography": {
+    "headings": {
+      "font_family": "\"Press Start 2P\", cursive",
+      "usage": "Main page titles, Hero sections, Critical alerts",
+      "fallback": "cursive",
+      "weights": ["400"]
+    },
+    "ui_data": {
+      "font_family": "\"VT323\", monospace",
+      "usage": "Data tables, stats, timestamps, terminal text",
+      "fallback": "monospace",
+      "weights": ["400"]
+    },
+    "body": {
+      "font_family": "\"Courier Prime\", monospace",
+      "usage": "Long form text, descriptions, dialog content",
+      "fallback": "monospace",
+      "weights": ["400", "700"]
+    },
+    "installation": "Import from Google Fonts: @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Press+Start+2P&family=VT323&display=swap');"
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "name": "Retro Yellow",
+        "hex": "#FFD700",
+        "usage": "Highlights, Active States, Brand Accents, Text on Black"
+      },
+      "secondary": {
+        "name": "Void Black",
+        "hex": "#050505",
+        "usage": "Backgrounds, High Contrast Containers"
+      },
+      "surface": {
+        "name": "Win95 Grey",
+        "hex": "#C0C0C0",
+        "usage": "Window backgrounds, Button faces, Panels"
+      },
+      "accent": {
+        "name": "System Teal",
+        "hex": "#008080",
+        "usage": "Desktop background pattern, decorative elements"
+      },
+      "border": {
+        "light": "#FFFFFF",
+        "dark": "#808080",
+        "darker": "#404040"
+      },
+      "text": {
+        "on_grey": "#000000",
+        "on_black": "#FFD700",
+        "on_yellow": "#000000"
+      }
+    },
+    "tailwind_config_extension": {
+      "colors": {
+        "retro-yellow": "#FFD700",
+        "retro-black": "#050505",
+        "win-grey": "#C0C0C0",
+        "win-teal": "#008080",
+        "win-border-light": "#FFFFFF",
+        "win-border-dark": "#808080"
+      }
+    }
+  },
+  "ui_components": {
+    "buttons": {
+      "style": "Win95 Bevel",
+      "classes": "bg-win-grey text-black border-t-2 border-l-2 border-win-border-light border-b-2 border-r-2 border-win-border-dark active:border-t-win-border-dark active:border-l-win-border-dark active:border-b-win-border-light active:border-r-win-border-light active:bg-gray-300 px-4 py-1 font-['VT323'] text-xl uppercase tracking-widest hover:bg-retro-yellow hover:text-black transition-none",
+      "interaction": "No smooth transitions. Instant state changes."
+    },
+    "cards": {
+      "style": "System Window",
+      "structure": [
+        "Header: Gradient Blue (or Black/Yellow) bar with Title and 'X' button",
+        "Body: Grey background, p-4",
+        "Border: Outset bevel (Light Top/Left, Dark Bottom/Right)"
+      ],
+      "classes": "bg-win-grey border-2 border-t-win-border-light border-l-win-border-light border-b-win-border-dark border-r-win-border-dark shadow-[4px_4px_0px_0px_rgba(0,0,0,0.5)]"
+    },
+    "inputs": {
+      "style": "Inset Field",
+      "classes": "bg-white border-2 border-t-win-border-dark border-l-win-border-dark border-b-win-border-light border-r-win-border-light p-2 font-['Courier_Prime'] focus:outline-none focus:bg-yellow-50"
+    },
+    "containers": {
+      "main_layout": "bg-retro-black min-h-screen p-4 md:p-8 font-['VT323']",
+      "grid_system": "grid grid-cols-1 md:grid-cols-12 gap-8"
+    }
+  },
+  "visual_enhancers": {
+    "scanlines": {
+      "css": "background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06)); background-size: 100% 2px, 3px 100%; pointer-events: none;"
+    },
+    "marquee": {
+      "usage": "Use for 'Breaking News' or 'Steam Status' updates at the top of the dashboard.",
+      "style": "bg-retro-yellow text-black font-['Press_Start_2P'] text-xs py-2 border-b-4 border-black"
+    },
+    "pixel_art": "Use pixelated icons for navigation (Home, Friends, Library)."
+  },
+  "layout_strategies": {
+    "dashboard": {
+      "grid": "Bento Grid (Win95 Desktop Style)",
+      "hero": "col-span-full md:col-span-8 row-span-2 (Active Game / Stats)",
+      "sidebar": "col-span-full md:col-span-4 row-span-2 (Friends List / Online Status)",
+      "widgets": "col-span-full md:col-span-4 (Recent Achievements, Library Quick Link)"
+    },
+    "library": {
+      "style": "File Explorer",
+      "view": "List view or Icon view (Grid of CD cases)",
+      "filters": "Sidebar with tree view structure"
+    }
+  },
+  "assets": {
+    "images": [
+      {
+        "category": "Icons",
+        "url": "https://images.pexels.com/photos/12930097/pexels-photo-12930097.png",
+        "description": "Pixel Art Floppy Disk (Use for Save/Load/System icons)"
+      },
+      {
+        "category": "Backgrounds",
+        "url": "https://images.pexels.com/photos/5721908/pexels-photo-5721908.jpeg",
+        "description": "CRT Glitch Texture (Use for Hero backgrounds with overlay)"
+      },
+      {
+        "category": "Gaming",
+        "url": "https://images.pexels.com/photos/2728255/pexels-photo-2728255.jpeg",
+        "description": "8-bit Controller (Use for 'My Games' section header)"
+      },
+      {
+        "category": "Atmosphere",
+        "url": "https://images.pexels.com/photos/17377605/pexels-photo-17377605.jpeg",
+        "description": "Arcade Vibe (Use for 'Friends' or 'Community' section)"
+      }
+    ]
+  },
+  "universal_guidelines": {
+    "do_not": [
+      "Do NOT use rounded corners (rounded-lg, rounded-xl). Everything must be sharp (rounded-none).",
+      "Do NOT use smooth gradients. Use solid colors or dithering patterns.",
+      "Do NOT use 'Inter' or modern sans-serif fonts.",
+      "Do NOT use subtle shadows. Use hard, blocky shadows (box-shadow: 4px 4px 0px #000)."
+    ],
+    "must_do": [
+      "ALWAYS use the 'Win95 Bevel' border style for interactive elements.",
+      "ALWAYS use high contrast text (Black on Yellow, White on Blue, Black on Grey).",
+      "Add 'data-testid' to all interactive elements.",
+      "Use 'sonner' for toasts, but style them as system alerts."
+    ]
+  },
+  "instructions_to_main_agent": "You are building a React frontend. 1. Install the fonts in index.css. 2. Configure tailwind.config.js with the retro colors. 3. Create a reusable 'WindowCard' component that wraps content in a Win95 style window. 4. Create a 'RetroButton' component. 5. Build the pages using these primitives. Focus on the 'feel' of a 90s OS. It should feel slightly clunky but charming."
+}
