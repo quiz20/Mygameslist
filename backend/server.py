@@ -857,6 +857,93 @@ async def get_profile(target_steamid: str, token_data: dict = Depends(get_curren
         "personastate": profile.get("personastate", 0)
     }
 
+# ==================== Search Routes ====================
+
+@api_router.get("/search/users")
+async def search_users(query: str, token_data: dict = Depends(get_current_user)):
+    """Search for users by username/gamertag or Steam ID"""
+    results = []
+    
+    # Check if query looks like a Steam ID (all digits, 17 chars)
+    if query.isdigit() and len(query) == 17:
+        # Direct Steam ID lookup
+        profiles = await get_player_summaries([query])
+        if profiles:
+            p = profiles[0]
+            results.append({
+                "steamid": p.get("steamid"),
+                "personaname": p.get("personaname"),
+                "avatar": p.get("avatar"),
+                "avatarfull": p.get("avatarfull"),
+                "platform": "steam"
+            })
+    else:
+        # Search Steam vanity URL
+        try:
+            url = f"https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key={STEAM_API_KEY}&vanityurl={query}"
+            response = await http_client.get(url)
+            if response.status_code == 200:
+                data = response.json()
+                if data.get("response", {}).get("success") == 1:
+                    steamid = data["response"]["steamid"]
+                    profiles = await get_player_summaries([steamid])
+                    if profiles:
+                        p = profiles[0]
+                        results.append({
+                            "steamid": p.get("steamid"),
+                            "personaname": p.get("personaname"),
+                            "avatar": p.get("avatar"),
+                            "avatarfull": p.get("avatarfull"),
+                            "platform": "steam"
+                        })
+        except Exception as e:
+            logger.error(f"Error searching Steam vanity URL: {e}")
+        
+        # Also search Xbox if we have API key
+        if OPENXBL_API_KEY:
+            try:
+                xbox_results = await xbox_search_player(OPENXBL_API_KEY, query)
+                if xbox_results and "profileUsers" in xbox_results:
+                    for p in xbox_results["profileUsers"]:
+                        settings = {s["id"]: s.get("value", "") for s in p.get("settings", [])}
+                        results.append({
+                            "steamid": p.get("id"),  # Using steamid field for compatibility
+                            "xuid": p.get("id"),
+                            "personaname": settings.get("Gamertag", "Xbox User"),
+                            "avatar": settings.get("GameDisplayPicRaw", ""),
+                            "avatarfull": settings.get("GameDisplayPicRaw", ""),
+                            "platform": "xbox"
+                        })
+            except Exception as e:
+                logger.error(f"Error searching Xbox: {e}")
+        
+        # Search in our database for users we've seen before
+        try:
+            db_users = await db.users.find({
+                "$or": [
+                    {"personaname": {"$regex": query, "$options": "i"}},
+                    {"gamertag": {"$regex": query, "$options": "i"}}
+                ]
+            }, {"_id": 0, "xbox_api_key": 0}).limit(10).to_list(10)
+            
+            for user in db_users:
+                # Don't add duplicates
+                existing_ids = {r.get("steamid") or r.get("xuid") for r in results}
+                user_id = user.get("steamid") or user.get("xuid")
+                if user_id not in existing_ids:
+                    results.append({
+                        "steamid": user.get("steamid"),
+                        "xuid": user.get("xuid"),
+                        "personaname": user.get("personaname") or user.get("gamertag"),
+                        "avatar": user.get("avatar"),
+                        "avatarfull": user.get("avatarfull"),
+                        "platform": user.get("platform", "steam")
+                    })
+        except Exception as e:
+            logger.error(f"Error searching database: {e}")
+    
+    return {"results": results}
+
 # ==================== Legacy Routes ====================
 
 @api_router.get("/")
