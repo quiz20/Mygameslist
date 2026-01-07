@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { RetroButton, MarqueeBanner } from './RetroUI';
+import DonationSection from './DonationSection';
 
 const Layout = ({ children }) => {
-  const { user, logout } = useAuth();
+  const { user, platform, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [showStartMenu, setShowStartMenu] = useState(false);
@@ -16,12 +17,16 @@ const Layout = ({ children }) => {
 
   const isActive = (path) => location.pathname === path;
 
+  const getPlatformIcon = () => {
+    return platform === 'xbox' ? '🟢' : '🔵';
+  };
+
   return (
     <div className="min-h-screen bg-retro-black flex flex-col pb-12">
       {/* Marquee Banner */}
       <MarqueeBanner>
-        ★★★ MY GAMES LIST - 90s EDITION ★★★ LOGGED IN AS: {user?.personaname?.toUpperCase()} ★★★ 
-        TOTAL GAMES IN LIBRARY ★★★ COMPARE YOUR COLLECTION WITH FRIENDS ★★★
+        ★★★ MYGAMESLIST - 90s EDITION ★★★ LOGGED IN AS: {user?.personaname?.toUpperCase() || user?.gamertag?.toUpperCase()} ({platform?.toUpperCase()}) ★★★ 
+        COMPARE YOUR COLLECTION WITH FRIENDS ★★★ FIND CROSSPLAY GAMES ★★★
       </MarqueeBanner>
 
       {/* Navigation Bar */}
@@ -29,7 +34,8 @@ const Layout = ({ children }) => {
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Logo */}
           <Link to="/dashboard" className="flex items-center gap-2">
-            <span className="font-pixel text-sm text-retro-black">MY GAMES LIST</span>
+            <span className="font-pixel text-sm text-retro-black">MYGAMESLIST</span>
+            <span className="text-lg">{getPlatformIcon()}</span>
           </Link>
 
           {/* Nav Links */}
@@ -66,17 +72,25 @@ const Layout = ({ children }) => {
                 🔄 COMPARE
               </RetroButton>
             </Link>
+            <Link to="/crossplay">
+              <RetroButton 
+                className={`text-sm ${isActive('/crossplay') ? 'bg-retro-yellow' : ''}`}
+                data-testid="nav-crossplay"
+              >
+                🌐 CROSSPLAY
+              </RetroButton>
+            </Link>
           </div>
 
           {/* User Info */}
           <div className="flex items-center gap-3">
             <img 
-              src={user?.avatar} 
-              alt={user?.personaname}
+              src={user?.avatar || user?.avatarfull || 'https://via.placeholder.com/32'} 
+              alt={user?.personaname || user?.gamertag}
               className="w-8 h-8 border-2 border-black"
             />
             <span className="font-vt text-lg text-black hidden md:block">
-              {user?.personaname}
+              {user?.personaname || user?.gamertag}
             </span>
             <RetroButton 
               onClick={handleLogout} 
@@ -92,6 +106,11 @@ const Layout = ({ children }) => {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
         {children}
+        
+        {/* Donation Section at bottom */}
+        <div className="mt-8">
+          <DonationSection />
+        </div>
       </main>
 
       {/* Taskbar */}
@@ -111,7 +130,7 @@ const Layout = ({ children }) => {
           {showStartMenu && (
             <div className="absolute bottom-full left-0 mb-1 bg-win-grey border-t-2 border-l-2 border-win-border-light border-b-2 border-r-2 border-b-win-border-dark border-r-win-border-dark w-48 shadow-retro">
               <div className="bg-gradient-to-r from-blue-800 to-blue-400 px-2 py-4 text-white font-pixel text-xs writing-mode-vertical transform -rotate-180" style={{ writingMode: 'vertical-lr' }}>
-                MY GAMES LIST
+                MYGAMESLIST
               </div>
               <div className="p-1">
                 <Link 
@@ -142,6 +161,13 @@ const Layout = ({ children }) => {
                 >
                   🔄 Compare Games
                 </Link>
+                <Link 
+                  to="/crossplay" 
+                  onClick={() => setShowStartMenu(false)}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  🌐 Crossplay Games
+                </Link>
                 <div className="border-t border-win-border-dark my-1" />
                 <button 
                   onClick={() => { setShowStartMenu(false); handleLogout(); }}
@@ -162,8 +188,8 @@ const Layout = ({ children }) => {
           <Link to="/library" className="p-1 hover:bg-win-border-dark">
             <span className="text-lg">📁</span>
           </Link>
-          <Link to="/friends" className="p-1 hover:bg-win-border-dark">
-            <span className="text-lg">👥</span>
+          <Link to="/crossplay" className="p-1 hover:bg-win-border-dark">
+            <span className="text-lg">🌐</span>
           </Link>
         </div>
 

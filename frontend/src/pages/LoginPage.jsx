@@ -3,23 +3,23 @@ import { useAuth } from '../context/AuthContext';
 import { WindowCard, RetroButton, MarqueeBanner } from '../components/RetroUI';
 
 const LoginPage = () => {
-  const { login } = useAuth();
+  const { login, loginXbox } = useAuth();
 
   return (
     <div className="min-h-screen bg-retro-black flex flex-col">
       {/* Marquee */}
       <MarqueeBanner>
-        ★★★ WELCOME TO MY GAMES LIST ★★★ THE ULTIMATE STEAM LIBRARY TRACKER ★★★ COMPARE YOUR GAMES WITH FRIENDS ★★★ TRACK YOUR ACHIEVEMENTS ★★★ 90s STYLE BABY! ★★★
+        ★★★ WELCOME TO MYGAMESLIST ★★★ THE ULTIMATE GAME LIBRARY TRACKER ★★★ STEAM + XBOX SUPPORT ★★★ COMPARE YOUR GAMES WITH FRIENDS ★★★ TRACK YOUR ACHIEVEMENTS ★★★ 90s STYLE BABY! ★★★
       </MarqueeBanner>
 
       {/* Main Content */}
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-lg">
-          <WindowCard title="MY GAMES LIST.EXE" variant="yellow">
+          <WindowCard title="MYGAMESLIST.EXE" variant="yellow">
             <div className="text-center">
               {/* Logo/Title */}
               <h1 className="font-pixel text-2xl text-retro-black mb-2">
-                MY GAMES LIST
+                MYGAMESLIST
               </h1>
               <p className="font-vt text-2xl text-gray-700 mb-6">
                 ~ 90's EDITION ~
@@ -34,7 +34,7 @@ const LoginPage = () => {
                   style={{ imageRendering: 'pixelated' }}
                 />
                 <p className="font-courier text-sm text-gray-800">
-                  Connect your Steam account to view your games,
+                  Connect your Steam or Xbox account to view your games,
                   track playtime, compare with friends, and more!
                 </p>
               </div>
@@ -45,22 +45,34 @@ const LoginPage = () => {
                 <div className="mb-2">▶ Track hours played</div>
                 <div className="mb-2">▶ Compare games with friends</div>
                 <div className="mb-2">▶ Achievement tracking</div>
-                <div>▶ Recent playtime stats</div>
+                <div className="mb-2">▶ Find crossplay games</div>
+                <div>▶ Steam + Xbox support</div>
               </div>
 
-              {/* Login Button */}
-              <RetroButton 
-                onClick={login} 
-                variant="primary"
-                className="w-full text-xl py-3"
-                data-testid="steam-login-btn"
-              >
-                🎮 LOGIN WITH STEAM
-              </RetroButton>
+              {/* Login Buttons */}
+              <div className="space-y-3">
+                <RetroButton 
+                  onClick={login} 
+                  variant="primary"
+                  className="w-full text-xl py-3"
+                  data-testid="steam-login-btn"
+                >
+                  🎮 LOGIN WITH STEAM
+                </RetroButton>
+                
+                <RetroButton 
+                  onClick={loginXbox} 
+                  variant="default"
+                  className="w-full text-xl py-3 bg-green-600 text-white hover:bg-green-500"
+                  data-testid="xbox-login-btn"
+                >
+                  🎮 LOGIN WITH XBOX
+                </RetroButton>
+              </div>
 
               {/* Footer */}
               <div className="mt-6 font-vt text-sm text-gray-600">
-                <p>Powered by Steam Web API</p>
+                <p>Powered by Steam & Xbox APIs</p>
                 <p className="animate-blink inline-block">▌</p>
               </div>
             </div>

@@ -11,6 +11,7 @@ import Library from "./pages/Library";
 import Friends from "./pages/Friends";
 import Compare from "./pages/Compare";
 import Achievements from "./pages/Achievements";
+import CrossplayPage from "./pages/CrossplayPage";
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -100,6 +101,11 @@ function AppRoutes() {
       <Route path="/achievements/:appid" element={
         <ProtectedRoute>
           <Achievements />
+        </ProtectedRoute>
+      } />
+      <Route path="/crossplay" element={
+        <ProtectedRoute>
+          <CrossplayPage />
         </ProtectedRoute>
       } />
       

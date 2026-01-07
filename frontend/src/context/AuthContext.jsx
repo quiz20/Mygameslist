@@ -8,6 +8,7 @@ const API = `${BACKEND_URL}/api`;
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('steam_token'));
+  const [platform, setPlatform] = useState(localStorage.getItem('platform') || 'steam');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export const AuthProvider = ({ children }) => {
       if (response.ok) {
         const userData = await response.json();
         setUser(userData);
+        setPlatform(userData.platform || 'steam');
       } else {
         logout();
       }
@@ -42,11 +44,28 @@ export const AuthProvider = ({ children }) => {
 
   const login = async () => {
     try {
+      localStorage.setItem('platform', 'steam');
       const response = await fetch(`${API}/auth/login`);
       const data = await response.json();
       window.location.href = data.login_url;
     } catch (error) {
-      console.error('Error initiating login:', error);
+      console.error('Error initiating Steam login:', error);
+    }
+  };
+
+  const loginXbox = async () => {
+    try {
+      localStorage.setItem('platform', 'xbox');
+      const response = await fetch(`${API}/auth/xbox/login`);
+      const data = await response.json();
+      if (data.login_url) {
+        window.location.href = data.login_url;
+      } else if (data.error) {
+        alert(data.error);
+      }
+    } catch (error) {
+      console.error('Error initiating Xbox login:', error);
+      alert('Xbox login is not configured. Please add OpenXBL API key.');
     }
   };
 
@@ -57,8 +76,10 @@ export const AuthProvider = ({ children }) => {
       if (response.ok) {
         const data = await response.json();
         localStorage.setItem('steam_token', data.token);
+        localStorage.setItem('platform', 'steam');
         setToken(data.token);
         setUser(data.user);
+        setPlatform('steam');
         return true;
       }
       return false;
@@ -68,14 +89,46 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const handleXboxCallback = async (code) => {
+    try {
+      const response = await fetch(`${API}/auth/xbox/callback?code=${code}`);
+      
+      if (response.ok) {
+        const data = await response.json();
+        localStorage.setItem('steam_token', data.token);
+        localStorage.setItem('platform', 'xbox');
+        setToken(data.token);
+        setUser(data.user);
+        setPlatform('xbox');
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error validating Xbox login:', error);
+      return false;
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('steam_token');
+    localStorage.removeItem('platform');
     setToken(null);
     setUser(null);
+    setPlatform('steam');
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout, handleCallback }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      token, 
+      platform,
+      loading, 
+      login, 
+      loginXbox,
+      logout, 
+      handleCallback,
+      handleXboxCallback
+    }}>
       {children}
     </AuthContext.Provider>
   );
