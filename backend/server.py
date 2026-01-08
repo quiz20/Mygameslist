@@ -1744,10 +1744,6 @@ async def get_games_to_buy(token_data: dict = Depends(get_current_user)):
                             "friend_count": data["count"],
                             "store_url": f"https://store.steampowered.com/app/{appid}"
                         })
-                        
-                        # Limit to 10 suggestions
-                        if len(suggestions) >= 10:
-                            break
                             
             except Exception as e:
                 logger.error(f"Error checking game {appid}: {e}")
