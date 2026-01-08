@@ -52,7 +52,7 @@ const Layout = ({ children }) => {
 
           {/* Nav Links */}
           <div className="flex items-center gap-2">
-            <Link to="/dashboard">
+            <Link to="/dashboard" onClick={handleNavClick}>
               <RetroButton 
                 className={`text-sm ${isActive('/dashboard') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-dashboard"
@@ -60,7 +60,7 @@ const Layout = ({ children }) => {
                 📊 DASHBOARD
               </RetroButton>
             </Link>
-            <Link to="/library">
+            <Link to="/library" onClick={handleNavClick}>
               <RetroButton 
                 className={`text-sm ${isActive('/library') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-library"
@@ -68,7 +68,7 @@ const Layout = ({ children }) => {
                 📁 LIBRARY
               </RetroButton>
             </Link>
-            <Link to="/friends">
+            <Link to="/friends" onClick={handleNavClick}>
               <RetroButton 
                 className={`text-sm ${isActive('/friends') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-friends"
@@ -76,7 +76,7 @@ const Layout = ({ children }) => {
                 👥 FRIENDS
               </RetroButton>
             </Link>
-            <Link to="/compare">
+            <Link to="/compare" onClick={handleNavClick}>
               <RetroButton 
                 className={`text-sm ${isActive('/compare') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-compare"
@@ -84,7 +84,7 @@ const Layout = ({ children }) => {
                 🔄 COMPARE
               </RetroButton>
             </Link>
-            <Link to="/crossplay">
+            <Link to="/crossplay" onClick={handleNavClick}>
               <RetroButton 
                 className={`text-sm ${isActive('/crossplay') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-crossplay"
