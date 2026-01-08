@@ -1107,6 +1107,56 @@ async def get_stats_overview(token_data: dict = Depends(get_current_user)):
             "platform": "steam"
         }
 
+# ==================== Custom Background Routes ====================
+
+@api_router.post("/profile/background")
+async def set_profile_background(request: Request, token_data: dict = Depends(get_current_user)):
+    """Set custom profile background"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    body = await request.json()
+    background_url = body.get("background_url", "")
+    background_color = body.get("background_color", "")
+    background_style = body.get("background_style", "cover")  # cover, contain, tile
+    
+    background_doc = {
+        "profile_background_url": background_url,
+        "profile_background_color": background_color,
+        "profile_background_style": background_style
+    }
+    
+    if platform == "xbox":
+        await db.users.update_one({"xuid": user_id}, {"$set": background_doc})
+    elif platform == "discord":
+        await db.users.update_one({"discord_id": user_id}, {"$set": background_doc})
+    else:
+        await db.users.update_one({"steamid": user_id}, {"$set": background_doc})
+    
+    return {"success": True, "background": background_doc}
+
+@api_router.get("/profile/background")
+async def get_profile_background(token_data: dict = Depends(get_current_user)):
+    """Get user's profile background settings"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id}, {"_id": 0})
+    elif platform == "discord":
+        user = await db.users.find_one({"discord_id": user_id}, {"_id": 0})
+    else:
+        user = await db.users.find_one({"steamid": user_id}, {"_id": 0})
+    
+    if not user:
+        return {"background": None}
+    
+    return {
+        "background_url": user.get("profile_background_url", ""),
+        "background_color": user.get("profile_background_color", ""),
+        "background_style": user.get("profile_background_style", "cover")
+    }
+
 @api_router.get("/profile/{target_steamid}")
 async def get_profile(target_steamid: str, token_data: dict = Depends(get_current_user)):
     """Get another user's public profile"""
