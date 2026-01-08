@@ -118,6 +118,21 @@ function AppRoutes() {
           <Suggestions />
         </ProtectedRoute>
       } />
+      <Route path="/wishlist" element={
+        <ProtectedRoute>
+          <Wishlist />
+        </ProtectedRoute>
+      } />
+      <Route path="/deals" element={
+        <ProtectedRoute>
+          <Deals />
+        </ProtectedRoute>
+      } />
+      <Route path="/settings" element={
+        <ProtectedRoute>
+          <Settings />
+        </ProtectedRoute>
+      } />
       
       {/* Public shared profile route */}
       <Route path="/share/:shareCode" element={<ShareProfile />} />
