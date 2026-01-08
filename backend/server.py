@@ -1394,10 +1394,14 @@ async def generate_share_link(token_data: dict = Depends(get_current_user)):
     
     if platform == "xbox":
         await db.users.update_one({"xuid": user_id}, {"$set": {"share_code": share_code}})
+    elif platform == "discord":
+        await db.users.update_one({"discord_id": user_id}, {"$set": {"share_code": share_code}})
     else:
         await db.users.update_one({"steamid": user_id}, {"$set": {"share_code": share_code}})
     
-    return {"share_code": share_code, "share_url": f"/share/{share_code}"}
+    # Use SHARE_DOMAIN for the full URL
+    full_share_url = f"{SHARE_DOMAIN}/share/{share_code}"
+    return {"share_code": share_code, "share_url": f"/share/{share_code}", "full_url": full_share_url}
 
 # ==================== Suggestions Routes ====================
 
