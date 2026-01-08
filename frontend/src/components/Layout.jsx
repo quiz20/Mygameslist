@@ -130,7 +130,7 @@ const Layout = ({ children }) => {
         {/* Start Button */}
         <div className="relative">
           <button 
-            onClick={() => setShowStartMenu(!showStartMenu)}
+            onClick={() => { playClick(); setShowStartMenu(!showStartMenu); }}
             className="bg-win-grey px-4 py-1 font-pixel text-xs border-t-2 border-l-2 border-win-border-light border-b-2 border-r-2 border-b-win-border-dark border-r-win-border-dark active:border-t-win-border-dark active:border-l-win-border-dark active:border-b-win-border-light active:border-r-win-border-light flex items-center gap-2"
             data-testid="start-btn"
           >
@@ -147,42 +147,42 @@ const Layout = ({ children }) => {
               <div className="p-1">
                 <Link 
                   to="/dashboard" 
-                  onClick={() => setShowStartMenu(false)}
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
                   className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
                 >
                   📊 Dashboard
                 </Link>
                 <Link 
                   to="/library" 
-                  onClick={() => setShowStartMenu(false)}
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
                   className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
                 >
                   📁 My Library
                 </Link>
                 <Link 
                   to="/friends" 
-                  onClick={() => setShowStartMenu(false)}
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
                   className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
                 >
                   👥 Friends
                 </Link>
                 <Link 
                   to="/compare" 
-                  onClick={() => setShowStartMenu(false)}
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
                   className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
                 >
                   🔄 Compare Games
                 </Link>
                 <Link 
                   to="/crossplay" 
-                  onClick={() => setShowStartMenu(false)}
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
                   className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
                 >
                   🌐 Crossplay Games
                 </Link>
                 <div className="border-t border-win-border-dark my-1" />
                 <button 
-                  onClick={() => { setShowStartMenu(false); handleLogout(); }}
+                  onClick={() => { playClick(); setShowStartMenu(false); handleLogout(); }}
                   className="block w-full text-left px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
                 >
                   🚪 Logout
@@ -194,19 +194,28 @@ const Layout = ({ children }) => {
 
         {/* Quick Launch */}
         <div className="flex items-center gap-1">
-          <Link to="/dashboard" className="p-1 hover:bg-win-border-dark">
+          <Link to="/dashboard" onClick={handleNavClick} className="p-1 hover:bg-win-border-dark">
             <span className="text-lg">📊</span>
           </Link>
-          <Link to="/library" className="p-1 hover:bg-win-border-dark">
+          <Link to="/library" onClick={handleNavClick} className="p-1 hover:bg-win-border-dark">
             <span className="text-lg">📁</span>
           </Link>
-          <Link to="/crossplay" className="p-1 hover:bg-win-border-dark">
+          <Link to="/crossplay" onClick={handleNavClick} className="p-1 hover:bg-win-border-dark">
             <span className="text-lg">🌐</span>
           </Link>
         </div>
 
         {/* System Tray */}
         <div className="flex items-center gap-2 bg-win-grey border-t-2 border-l-2 border-win-border-dark border-b-2 border-r-2 border-b-win-border-light border-r-win-border-light px-2 py-1">
+          <a 
+            href="https://app.emergent.sh/?utm_source=emergent-badge" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="font-vt text-xs text-gray-600 hover:text-black flex items-center gap-1"
+            title="Made with Emergent"
+          >
+            ⚡
+          </a>
           <span className="font-vt text-sm text-black">
             {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
