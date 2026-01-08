@@ -10,6 +10,7 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('steam_token'));
   const [platform, setPlatform] = useState(localStorage.getItem('platform') || 'steam');
   const [loading, setLoading] = useState(true);
+  const [discordStatus, setDiscordStatus] = useState(null);
 
   useEffect(() => {
     if (token) {
@@ -31,6 +32,8 @@ export const AuthProvider = ({ children }) => {
         const userData = await response.json();
         setUser(userData);
         setPlatform(userData.platform || 'steam');
+        // Fetch Discord status
+        fetchDiscordStatus();
       } else {
         logout();
       }
@@ -39,6 +42,22 @@ export const AuthProvider = ({ children }) => {
       logout();
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchDiscordStatus = async () => {
+    try {
+      const response = await fetch(`${API}/auth/discord/status`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setDiscordStatus(data);
+      }
+    } catch (error) {
+      console.error('Error fetching Discord status:', error);
     }
   };
 
@@ -84,8 +103,69 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const loginDiscord = async () => {
+    try {
+      localStorage.setItem('platform', 'discord');
+      const response = await fetch(`${API}/auth/discord/login`);
+      const data = await response.json();
+      if (data.login_url) {
+        window.location.href = data.login_url;
+      }
+    } catch (error) {
+      console.error('Error initiating Discord login:', error);
+    }
+  };
+
+  const linkDiscord = async () => {
+    try {
+      const response = await fetch(`${API}/auth/discord/login`);
+      const data = await response.json();
+      if (data.login_url) {
+        // Store that we're linking, not logging in
+        localStorage.setItem('discord_action', 'link');
+        window.location.href = data.login_url;
+      }
+    } catch (error) {
+      console.error('Error initiating Discord link:', error);
+    }
+  };
+
+  const unlinkDiscord = async () => {
+    try {
+      const response = await fetch(`${API}/auth/discord/unlink`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        setDiscordStatus({ connected: false });
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error unlinking Discord:', error);
+      return false;
+    }
+  };
+
   const handleCallback = async (searchParams) => {
     try {
+      // Check if this is a Discord callback with token
+      const urlParams = new URLSearchParams(searchParams);
+      const discordToken = urlParams.get('token');
+      const callbackPlatform = urlParams.get('platform');
+      
+      if (callbackPlatform === 'discord' && discordToken) {
+        localStorage.setItem('steam_token', discordToken);
+        localStorage.setItem('platform', 'discord');
+        setToken(discordToken);
+        setPlatform('discord');
+        await fetchUser();
+        return true;
+      }
+      
+      // Steam callback
       const response = await fetch(`${API}/auth/validate?${searchParams}`);
       
       if (response.ok) {
@@ -124,12 +204,36 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const handleDiscordLink = async (code) => {
+    try {
+      const response = await fetch(`${API}/auth/discord/link`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ code })
+      });
+      
+      if (response.ok) {
+        await fetchDiscordStatus();
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error linking Discord:', error);
+      return false;
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('steam_token');
     localStorage.removeItem('platform');
+    localStorage.removeItem('discord_action');
     setToken(null);
     setUser(null);
     setPlatform('steam');
+    setDiscordStatus(null);
   };
 
   return (
@@ -138,11 +242,17 @@ export const AuthProvider = ({ children }) => {
       token, 
       platform,
       loading, 
+      discordStatus,
       login, 
       loginXbox,
+      loginDiscord,
+      linkDiscord,
+      unlinkDiscord,
       logout, 
       handleCallback,
-      handleXboxCallback
+      handleXboxCallback,
+      handleDiscordLink,
+      fetchDiscordStatus
     }}>
       {children}
     </AuthContext.Provider>
