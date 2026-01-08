@@ -379,6 +379,183 @@ class SteamGameListAPITester:
             self.log_test("Search Users by Steam ID", False, f"Exception: {str(e)}")
             return False
 
+    def test_wishlist_endpoint(self):
+        """Test wishlist endpoint (requires auth)"""
+        if not self.token:
+            self.log_test("Wishlist Endpoint", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.get(f"{self.api_url}/wishlist", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                wishlist = data.get("wishlist", [])
+                platform = data.get("platform", "")
+                success = isinstance(wishlist, list) and platform in ["steam", "xbox"]
+                details = f"Wishlist endpoint: {len(wishlist)} items returned for {platform}"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Wishlist Endpoint", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Wishlist Endpoint", False, f"Exception: {str(e)}")
+            return False
+
+    def test_steam_deals_endpoint(self):
+        """Test Steam deals endpoint (requires auth)"""
+        if not self.token:
+            self.log_test("Steam Deals Endpoint", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.get(f"{self.api_url}/deals/steam", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                deals = data.get("deals", [])
+                platform = data.get("platform", "")
+                success = isinstance(deals, list) and platform == "steam"
+                details = f"Steam deals endpoint: {len(deals)} deals returned"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Steam Deals Endpoint", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Steam Deals Endpoint", False, f"Exception: {str(e)}")
+            return False
+
+    def test_xbox_deals_endpoint(self):
+        """Test Xbox deals endpoint (requires auth)"""
+        if not self.token:
+            self.log_test("Xbox Deals Endpoint", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.get(f"{self.api_url}/deals/xbox", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                deals = data.get("deals", [])
+                platform = data.get("platform", "")
+                message = data.get("message", "")
+                success = isinstance(deals, list) and platform == "xbox" and "Xbox deals" in message
+                details = f"Xbox deals endpoint: {len(deals)} deals, message: {message[:50]}..."
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Xbox Deals Endpoint", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Xbox Deals Endpoint", False, f"Exception: {str(e)}")
+            return False
+
+    def test_profile_background_get(self):
+        """Test get profile background endpoint (requires auth)"""
+        if not self.token:
+            self.log_test("Profile Background Get", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.get(f"{self.api_url}/profile/background", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                # Should return background settings (may be empty initially)
+                success = isinstance(data, dict)
+                details = f"Profile background get: {data}"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Profile Background Get", success, details, 200, response.status_code)
+            return success, data if success else {}
+            
+        except Exception as e:
+            self.log_test("Profile Background Get", False, f"Exception: {str(e)}")
+            return False, {}
+
+    def test_profile_background_post(self):
+        """Test set profile background endpoint (requires auth)"""
+        if not self.token:
+            self.log_test("Profile Background Post", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
+            background_data = {
+                "background_url": "https://example.com/bg.jpg",
+                "background_color": "#000000",
+                "background_style": "cover"
+            }
+            response = requests.post(f"{self.api_url}/profile/background", 
+                                   headers=headers, 
+                                   json=background_data, 
+                                   timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                success = data.get("success", False) == True
+                details = f"Profile background post: {data}"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Profile Background Post", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Profile Background Post", False, f"Exception: {str(e)}")
+            return False
+
+    def test_profile_background_get_after_post(self):
+        """Test get profile background after setting it (requires auth)"""
+        if not self.token:
+            self.log_test("Profile Background Get After Post", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.get(f"{self.api_url}/profile/background", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                # Should return the background settings we just saved
+                expected_url = "https://example.com/bg.jpg"
+                expected_color = "#000000"
+                expected_style = "cover"
+                
+                actual_url = data.get("background_url", "")
+                actual_color = data.get("background_color", "")
+                actual_style = data.get("background_style", "")
+                
+                success = (actual_url == expected_url and 
+                          actual_color == expected_color and 
+                          actual_style == expected_style)
+                details = f"Background settings retrieved: url={actual_url}, color={actual_color}, style={actual_style}"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Profile Background Get After Post", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Profile Background Get After Post", False, f"Exception: {str(e)}")
+            return False
+
     def run_all_tests(self):
         """Run all backend tests"""
         print("🚀 Starting MyGamesList API Tests...")
