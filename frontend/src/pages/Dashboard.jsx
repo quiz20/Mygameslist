@@ -183,13 +183,6 @@ const Dashboard = () => {
     );
   }
 
-  // Debug: log the background state
-  useEffect(() => {
-    if (profileBackground) {
-      console.log('Profile background state:', profileBackground);
-    }
-  }, [profileBackground]);
-
   return (
     <Layout>
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6" data-testid="dashboard">
