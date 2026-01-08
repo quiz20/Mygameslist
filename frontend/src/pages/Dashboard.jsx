@@ -77,6 +77,8 @@ const Dashboard = () => {
   const [recentGames, setRecentGames] = useState([]);
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [shareLink, setShareLink] = useState(null);
+  const [shareLoading, setShareLoading] = useState(false);
 
   useEffect(() => {
     fetchDashboardData();
