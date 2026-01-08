@@ -1640,7 +1640,7 @@ async def get_xbox_deals(token_data: dict = Depends(get_current_user)):
 async def get_games_to_buy(token_data: dict = Depends(get_current_user)):
     """
     Get games that friends have, user doesn't have, that are on sale and multiplayer.
-    Perfect for finding new games to play with friends!
+    Perfect for finding new games to play with friends! (Optimized for speed)
     """
     user_id = token_data["user_id"]
     platform = token_data["platform"]
@@ -1658,13 +1658,20 @@ async def get_games_to_buy(token_data: dict = Depends(get_current_user)):
         if not friends:
             return {"games": [], "message": "No friends found to compare games with"}
         
+        # Get friend names upfront (batch call for first 5 friends only for speed)
+        friend_ids = [f["steamid"] for f in friends[:5]]
+        friend_profiles = await get_player_summaries(friend_ids)
+        friend_name_map = {p.get("steamid"): p.get("personaname", "Friend") for p in friend_profiles}
+        
         # Collect games that friends have but user doesn't
         friend_games_count = {}  # appid -> count of friends who own it
         
-        # Check first 10 friends to avoid rate limiting
-        for friend in friends[:10]:
+        # Only check first 5 friends for speed
+        for friend in friends[:5]:
             try:
                 friend_games = await get_owned_games(friend["steamid"])
+                friend_name = friend_name_map.get(friend["steamid"], "Friend")
+                
                 for game in friend_games:
                     appid = game.get("appid")
                     if appid and appid not in user_game_ids:
@@ -1675,29 +1682,32 @@ async def get_games_to_buy(token_data: dict = Depends(get_current_user)):
                                 "friends": []
                             }
                         friend_games_count[appid]["count"] += 1
-                        # Get friend name
-                        friend_profiles = await get_player_summaries([friend["steamid"]])
-                        if friend_profiles:
-                            friend_games_count[appid]["friends"].append(friend_profiles[0].get("personaname", "Friend"))
+                        if friend_name not in friend_games_count[appid]["friends"]:
+                            friend_games_count[appid]["friends"].append(friend_name)
             except Exception as e:
                 logger.error(f"Error getting friend games: {e}")
                 continue
         
-        # Sort by number of friends who own the game
+        # Sort by number of friends who own the game (get top 10 only)
         popular_with_friends = sorted(
             friend_games_count.items(),
             key=lambda x: x[1]["count"],
             reverse=True
-        )[:20]
+        )[:10]
         
-        # Check which of these are on sale and/or multiplayer
+        # Check which of these are on sale and/or multiplayer (limit to 5 API calls for speed)
         suggestions = []
+        api_calls = 0
         
         for appid, data in popular_with_friends:
+            if api_calls >= 5 or len(suggestions) >= 3:  # Stop after 5 API calls or 3 results
+                break
+                
             try:
+                api_calls += 1
                 # Get game details from Steam store API
                 store_url = f"https://store.steampowered.com/api/appdetails?appids={appid}"
-                response = await http_client.get(store_url)
+                response = await http_client.get(store_url, timeout=5.0)  # 5 second timeout
                 
                 if response.status_code == 200:
                     store_data = response.json()
