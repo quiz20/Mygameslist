@@ -196,6 +196,188 @@ class SteamGameListAPITester:
             self.log_test("Database Connection", False, f"Exception: {str(e)}")
             return False
 
+    def test_discord_auth_login(self):
+        """Test Discord OAuth login URL generation"""
+        try:
+            response = requests.get(f"{self.api_url}/auth/discord/login", timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                login_url = data.get("login_url", "")
+                success = "discord.com/api/oauth2/authorize" in login_url
+                details = f"Discord login URL generated: {login_url[:100]}..." if success else f"Invalid login URL: {login_url}"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Discord Auth Login URL", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Discord Auth Login URL", False, f"Exception: {str(e)}")
+            return False
+
+    def test_share_profile_generate(self):
+        """Test share profile link generation (requires auth)"""
+        if not self.token:
+            self.log_test("Share Profile Generate", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.post(f"{self.api_url}/profile/generate-share-link", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                share_code = data.get("share_code", "")
+                share_url = data.get("share_url", "")
+                success = len(share_code) > 0 and "/share/" in share_url
+                details = f"Share link generated: {share_code}" if success else f"Invalid response: {data}"
+                # Store share code for next test
+                self.share_code = share_code
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Share Profile Generate", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Share Profile Generate", False, f"Exception: {str(e)}")
+            return False
+
+    def test_share_profile_access(self):
+        """Test accessing shared profile (no auth required)"""
+        if not hasattr(self, 'share_code') or not self.share_code:
+            self.log_test("Share Profile Access", False, "No share code available from previous test")
+            return False
+            
+        try:
+            response = requests.get(f"{self.api_url}/profile/share/{self.share_code}", timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                user = data.get("user", {})
+                games = data.get("games", [])
+                success = "personaname" in user and isinstance(games, list)
+                details = f"Shared profile accessed: {user.get('personaname', 'Unknown')} with {len(games)} games"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Share Profile Access", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Share Profile Access", False, f"Exception: {str(e)}")
+            return False
+
+    def test_suggestions_unplayed_games(self):
+        """Test unplayed games suggestions (requires auth)"""
+        if not self.token:
+            self.log_test("Suggestions Unplayed Games", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.get(f"{self.api_url}/suggestions/unplayed-games", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                games = data.get("games", [])
+                suggestion_type = data.get("type", "")
+                success = isinstance(games, list) and suggestion_type == "unplayed"
+                details = f"Unplayed games suggestions: {len(games)} games returned"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Suggestions Unplayed Games", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Suggestions Unplayed Games", False, f"Exception: {str(e)}")
+            return False
+
+    def test_suggestions_similar_players(self):
+        """Test similar players suggestions (requires auth)"""
+        if not self.token:
+            self.log_test("Suggestions Similar Players", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.get(f"{self.api_url}/suggestions/similar-players", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                players = data.get("players", [])
+                success = isinstance(players, list)
+                details = f"Similar players suggestions: {len(players)} players returned"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Suggestions Similar Players", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Suggestions Similar Players", False, f"Exception: {str(e)}")
+            return False
+
+    def test_search_users_by_name(self):
+        """Test user search by partial name (requires auth)"""
+        if not self.token:
+            self.log_test("Search Users by Name", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            response = requests.get(f"{self.api_url}/search/users?query=test", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                results = data.get("results", [])
+                success = isinstance(results, list)
+                details = f"User search by name: {len(results)} results returned"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Search Users by Name", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Search Users by Name", False, f"Exception: {str(e)}")
+            return False
+
+    def test_search_users_by_steamid(self):
+        """Test user search by Steam ID (requires auth)"""
+        if not self.token:
+            self.log_test("Search Users by Steam ID", False, "No auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"}
+            # Using a known Steam ID for testing
+            response = requests.get(f"{self.api_url}/search/users?query=76561198370002473", headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                results = data.get("results", [])
+                success = isinstance(results, list)
+                details = f"User search by Steam ID: {len(results)} results returned"
+            else:
+                details = f"HTTP {response.status_code}: {response.text[:200]}"
+            
+            self.log_test("Search Users by Steam ID", success, details, 200, response.status_code)
+            return success
+            
+        except Exception as e:
+            self.log_test("Search Users by Steam ID", False, f"Exception: {str(e)}")
+            return False
+
     def run_all_tests(self):
         """Run all backend tests"""
         print("🚀 Starting Steam Games List API Tests...")
