@@ -321,14 +321,15 @@ const Compare = () => {
         {!compareData && !loading && !error && searchResults.length === 0 && (
           <WindowCard title="HOW TO USE" variant="default">
             <div className="font-vt text-lg text-black space-y-4 p-4">
-              <p>1. Enter a username or Steam ID in the search box above</p>
+              <p>1. Enter a username, Steam ID, Friend Code, or Gamertag above</p>
               <p>2. Click SEARCH to find players</p>
               <p>3. Select a player from the results to compare games!</p>
               <div className="mt-4 bg-retro-black text-retro-yellow p-4">
-                <p className="font-pixel text-sm mb-2">TIPS:</p>
-                <p>• Search by Steam username or gamertag</p>
-                <p>• You can also paste a Steam ID directly</p>
-                <p>• Compare with friends from your friends list page</p>
+                <p className="font-pixel text-sm mb-2">SEARCH OPTIONS:</p>
+                <p>• <span className="text-white">Username/Gamertag:</span> Search by display name</p>
+                <p>• <span className="text-white">Steam ID:</span> 17-digit number (e.g., 76561198370002473)</p>
+                <p>• <span className="text-white">Friend Code:</span> Steam friend code (e.g., ABCD-EFGH)</p>
+                <p>• <span className="text-white">Partial Match:</span> Find friends with partial names</p>
               </div>
             </div>
           </WindowCard>
