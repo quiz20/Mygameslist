@@ -1,13 +1,15 @@
 import React from 'react';
 
 // Windows 95 style button
-export const RetroButton = ({ children, onClick, disabled, variant = 'default', className = '', ...props }) => {
+export const RetroButton = ({ children, onClick, disabled, variant = 'default', className = '', playSound, ...props }) => {
   const baseClasses = "px-4 py-2 font-vt text-xl uppercase tracking-wider transition-none active:translate-y-px";
   
   const variants = {
     default: "bg-win-grey text-black border-t-2 border-l-2 border-win-border-light border-b-2 border-r-2 border-b-win-border-dark border-r-win-border-dark active:border-t-win-border-dark active:border-l-win-border-dark active:border-b-win-border-light active:border-r-win-border-light hover:bg-retro-yellow",
     primary: "bg-retro-yellow text-black border-t-2 border-l-2 border-yellow-300 border-b-2 border-r-2 border-b-yellow-700 border-r-yellow-700 active:border-t-yellow-700 active:border-l-yellow-700 active:border-b-yellow-300 active:border-r-yellow-300",
-    danger: "bg-red-500 text-white border-t-2 border-l-2 border-red-300 border-b-2 border-r-2 border-b-red-700 border-r-red-700"
+    danger: "bg-red-500 text-white border-t-2 border-l-2 border-red-300 border-b-2 border-r-2 border-b-red-700 border-r-red-700",
+    steam: "bg-blue-900 text-white border-t-2 border-l-2 border-blue-700 border-b-2 border-r-2 border-b-blue-950 border-r-blue-950 hover:bg-blue-800",
+    xbox: "bg-green-600 text-white border-t-2 border-l-2 border-green-400 border-b-2 border-r-2 border-b-green-800 border-r-green-800 hover:bg-green-500"
   };
 
   return (
