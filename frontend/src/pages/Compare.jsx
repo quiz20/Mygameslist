@@ -132,13 +132,13 @@ const Compare = () => {
         <WindowCard title="COMPARE GAMES.EXE" variant="yellow">
           <div className="space-y-4">
             <p className="font-vt text-lg text-black">
-              Search for a friend by their username or enter a Steam ID to compare your game libraries.
+              Search for a friend by username, Steam ID, Friend Code, or Xbox Gamertag.
             </p>
             
             <form onSubmit={handleSearch} className="flex gap-4 flex-wrap">
               <RetroInput
                 type="text"
-                placeholder="Enter username or Steam ID..."
+                placeholder="Username, Steam ID, Friend Code, or Gamertag..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="flex-1 min-w-64"
@@ -157,25 +157,36 @@ const Compare = () => {
             {/* Search Results */}
             {searchResults.length > 0 && !compareData && (
               <div className="bg-white border-2 border-win-border-dark p-4">
-                <div className="font-vt text-lg text-black mb-2">Search Results:</div>
-                <div className="space-y-2">
+                <div className="font-vt text-lg text-black mb-2">Search Results ({searchResults.length}):</div>
+                <div className="space-y-2 max-h-64 overflow-y-auto">
                   {searchResults.map((user, idx) => (
                     <div 
                       key={user.steamid || user.xuid || idx}
                       className="flex items-center gap-4 p-2 border border-win-border-dark hover:bg-retro-yellow cursor-pointer"
                       onClick={() => handleSelectUser(user)}
                     >
-                      {user.avatar && (
+                      {user.avatar ? (
                         <img 
                           src={user.avatar} 
                           alt={user.personaname}
                           className="w-10 h-10 border border-black"
                         />
+                      ) : (
+                        <div className="w-10 h-10 border border-black bg-gray-300 flex items-center justify-center">
+                          <span className="text-gray-600">?</span>
+                        </div>
                       )}
                       <div className="flex-1">
-                        <div className="font-vt text-lg text-black">{user.personaname}</div>
+                        <div className="font-vt text-lg text-black flex items-center gap-2">
+                          {user.personaname}
+                          {user.is_friend && <span className="text-xs bg-green-500 text-white px-1">FRIEND</span>}
+                          {user.matched_by === 'friend_code' && <span className="text-xs bg-blue-500 text-white px-1">FRIEND CODE</span>}
+                        </div>
                         {user.type !== 'direct' && (
-                          <div className="font-courier text-xs text-gray-600">
+                          <div className="font-courier text-xs text-gray-600 flex items-center gap-2">
+                            <span className={`px-1 ${user.platform === 'xbox' ? 'bg-green-600' : user.platform === 'discord' ? 'bg-indigo-600' : 'bg-blue-600'} text-white`}>
+                              {user.platform?.toUpperCase()}
+                            </span>
                             {user.steamid || user.xuid}
                           </div>
                         )}
