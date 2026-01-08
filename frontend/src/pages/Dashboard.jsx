@@ -125,7 +125,8 @@ const Dashboard = () => {
       });
       if (response.ok) {
         const data = await response.json();
-        const fullUrl = `${window.location.origin}${data.share_url}`;
+        // Use the full_url from backend which includes the custom domain
+        const fullUrl = data.full_url || `${window.location.origin}${data.share_url}`;
         setShareLink(fullUrl);
         // Copy to clipboard
         navigator.clipboard.writeText(fullUrl);
