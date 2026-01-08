@@ -586,6 +586,18 @@ class SteamGameListAPITester:
             self.test_suggestions_similar_players()
             self.test_search_users_by_name()
             self.test_search_users_by_steamid()
+            
+            # Test new MyGamesList API endpoints
+            print("\n🎮 Testing MyGamesList API endpoints...")
+            self.test_wishlist_endpoint()
+            self.test_steam_deals_endpoint()
+            self.test_xbox_deals_endpoint()
+            
+            # Test custom background endpoints
+            print("\n🎨 Testing custom background endpoints...")
+            self.test_profile_background_get()
+            self.test_profile_background_post()
+            self.test_profile_background_get_after_post()
         else:
             print("⚠️  No auth token available, skipping authenticated endpoint tests")
         
