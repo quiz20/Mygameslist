@@ -563,17 +563,28 @@ async def discord_callback(code: str = Query(...)):
         default_avatar_num = int(discriminator) % 5 if discriminator != "0" else int(discord_id) >> 22 % 6
         avatar_url = f"https://cdn.discordapp.com/embed/avatars/{default_avatar_num}.png"
     
-    discord_doc = {
+    # Store Discord user in database
+    discord_user_doc = {
         "discord_id": discord_id,
+        "platform": "discord",
+        "personaname": discord_user.get("username", "Discord User"),
         "username": discord_user.get("username", "Discord User"),
         "discriminator": discord_user.get("discriminator", "0"),
         "global_name": discord_user.get("global_name"),
         "avatar": avatar_url,
+        "avatarfull": avatar_url,
         "discord_access_token": access_token,
         "discord_refresh_token": refresh_token,
-        "guilds": [{"id": g["id"], "name": g["name"], "icon": g.get("icon")} for g in guilds[:10]],
-        "last_discord_sync": now
+        "discord_guilds": [{"id": g["id"], "name": g["name"], "icon": g.get("icon")} for g in guilds[:10]],
+        "last_discord_sync": now,
+        "last_login": now
     }
+    
+    await db.users.update_one(
+        {"discord_id": discord_id},
+        {"$set": discord_user_doc, "$setOnInsert": {"created_at": now}},
+        upsert=True
+    )
     
     # Create JWT token for Discord user
     jwt_token = create_jwt_token(discord_id, "discord")
