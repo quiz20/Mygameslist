@@ -95,6 +95,54 @@ backend:
         agent: "testing"
         comment: "Xbox auto-login working correctly. Successfully authenticates using configured OPENXBL_API_KEY and returns JWT token for authenticated requests."
 
+  - task: "Wishlist API Endpoint"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Wishlist endpoint working correctly. Returns wishlist array for Steam users (may be empty based on privacy settings). Xbox users receive appropriate message about API limitations."
+
+  - task: "Steam Deals API Endpoint"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Steam deals endpoint working correctly. Returns array of Steam deals including wishlist deals and featured specials with proper discount information."
+
+  - task: "Xbox Deals API Endpoint"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Xbox deals endpoint working correctly. Returns appropriate message about Xbox deals API not being publicly available, with Game Pass URL reference."
+
+  - task: "Custom Background API Endpoints"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Custom background endpoints working correctly. GET /api/profile/background returns user's background settings. POST /api/profile/background successfully saves background_url, background_color, and background_style. Fixed routing conflict with /profile/{target_steamid} endpoint."
+
 frontend:
   - task: "Frontend UI Components"
     implemented: true
