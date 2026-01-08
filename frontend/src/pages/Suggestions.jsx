@@ -169,7 +169,9 @@ const Suggestions = () => {
         {/* Similar Players Tab */}
         {activeTab === 'similar' && (
           <WindowCard title="PLAYERS WITH SIMILAR TASTE" variant="default">
-            {similarPlayers.length > 0 ? (
+            {loadingSimilar ? (
+              <LoadingSpinner />
+            ) : similarPlayers.length > 0 ? (
               <div className="space-y-3">
                 {similarPlayers.map((player) => (
                   <div 
