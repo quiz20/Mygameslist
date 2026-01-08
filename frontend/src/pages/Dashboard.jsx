@@ -82,9 +82,11 @@ const Dashboard = () => {
   const [profileBackground, setProfileBackground] = useState(null);
 
   useEffect(() => {
-    fetchDashboardData();
-    fetchProfileBackground();
-  }, []);
+    if (token) {
+      fetchDashboardData();
+      fetchProfileBackground();
+    }
+  }, [token]);
 
   const fetchProfileBackground = async () => {
     try {
@@ -93,6 +95,7 @@ const Dashboard = () => {
       });
       if (response.ok) {
         const data = await response.json();
+        console.log('Background data:', data); // Debug log
         setProfileBackground({
           url: data.background_url || '',
           color: data.background_color || '',
