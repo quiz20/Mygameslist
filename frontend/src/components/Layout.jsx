@@ -100,6 +100,14 @@ const Layout = ({ children }) => {
                 💡 SUGGEST
               </RetroButton>
             </Link>
+            <Link to="/deals" onClick={handleNavClick}>
+              <RetroButton 
+                className={`text-sm ${isActive('/deals') ? 'bg-retro-yellow' : ''}`}
+                data-testid="nav-deals"
+              >
+                💰 DEALS
+              </RetroButton>
+            </Link>
           </div>
 
           {/* User Info */}
