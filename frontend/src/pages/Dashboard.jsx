@@ -79,10 +79,30 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [shareLink, setShareLink] = useState(null);
   const [shareLoading, setShareLoading] = useState(false);
+  const [profileBackground, setProfileBackground] = useState(null);
 
   useEffect(() => {
     fetchDashboardData();
+    fetchProfileBackground();
   }, []);
+
+  const fetchProfileBackground = async () => {
+    try {
+      const response = await fetch(`${API}/profile/background`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setProfileBackground({
+          url: data.background_url || '',
+          color: data.background_color || '',
+          style: data.background_style || 'cover'
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching profile background:', error);
+    }
+  };
 
   const fetchDashboardData = async () => {
     try {
