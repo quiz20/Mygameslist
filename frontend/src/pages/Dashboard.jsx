@@ -180,16 +180,17 @@ const Dashboard = () => {
         <div className="md:col-span-4">
           <WindowCard title="USER PROFILE" variant="yellow">
             <div 
-              className="text-center p-4 -m-4 rounded"
+              className="text-center p-4 -m-4"
               style={{
-                backgroundColor: profileBackground?.color || 'transparent',
-                backgroundImage: profileBackground?.url ? `url(${profileBackground.url})` : 'none',
-                backgroundSize: profileBackground?.style === 'tile' ? 'auto' : profileBackground?.style || 'cover',
+                backgroundColor: profileBackground?.color || undefined,
+                backgroundImage: profileBackground?.url ? `url(${profileBackground.url})` : undefined,
+                backgroundSize: profileBackground?.style === 'tile' ? 'auto' : (profileBackground?.style || 'cover'),
                 backgroundPosition: 'center',
-                backgroundRepeat: profileBackground?.style === 'tile' ? 'repeat' : 'no-repeat'
+                backgroundRepeat: profileBackground?.style === 'tile' ? 'repeat' : 'no-repeat',
+                minHeight: '300px'
               }}
             >
-              <div className={profileBackground?.url || profileBackground?.color ? 'bg-win-grey bg-opacity-90 p-4 rounded' : ''}>
+              <div className={`p-4 rounded ${profileBackground?.url || profileBackground?.color ? 'bg-white bg-opacity-85' : ''}`}>
                 <img 
                   src={user?.avatarfull || user?.avatar} 
                   alt={user?.personaname || user?.gamertag}
