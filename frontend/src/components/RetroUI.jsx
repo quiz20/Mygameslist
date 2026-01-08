@@ -1,7 +1,29 @@
-import React from 'react';
+import React, { useCallback, useEffect } from 'react';
 
-// Windows 95 style button
-export const RetroButton = ({ children, onClick, disabled, variant = 'default', className = '', playSound, ...props }) => {
+// Sound effect URL
+const CLICK_SOUND_URL = 'https://customer-assets.emergentagent.com/job_gametime-hub-12/artifacts/pygop8qn_clicksoundeffect.mp3';
+
+// Create a single audio instance for clicks
+let clickAudio = null;
+const getClickAudio = () => {
+  if (!clickAudio) {
+    clickAudio = new Audio(CLICK_SOUND_URL);
+    clickAudio.volume = 0.3;
+  }
+  return clickAudio;
+};
+
+// Play click sound function
+const playClickSound = () => {
+  try {
+    const audio = getClickAudio();
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  } catch (e) {}
+};
+
+// Windows 95 style button - now with automatic click sound
+export const RetroButton = ({ children, onClick, disabled, variant = 'default', className = '', noSound = false, ...props }) => {
   const baseClasses = "px-4 py-2 font-vt text-xl uppercase tracking-wider transition-none active:translate-y-px";
   
   const variants = {
@@ -13,10 +35,19 @@ export const RetroButton = ({ children, onClick, disabled, variant = 'default', 
     discord: "bg-indigo-600 text-white border-t-2 border-l-2 border-indigo-400 border-b-2 border-r-2 border-b-indigo-800 border-r-indigo-800 hover:bg-indigo-500"
   };
 
+  const handleClick = (e) => {
+    if (!disabled && !noSound) {
+      playClickSound();
+    }
+    if (onClick) {
+      onClick(e);
+    }
+  };
+
   return (
     <button
       className={`${baseClasses} ${variants[variant]} ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-      onClick={onClick}
+      onClick={handleClick}
       disabled={disabled}
       {...props}
     >
