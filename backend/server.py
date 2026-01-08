@@ -511,6 +511,192 @@ async def validate_xbox_key(request: Request):
         "user": {k: v for k, v in user_doc.items() if k != "xbox_api_key"}
     }
 
+# ==================== Discord Auth Routes ====================
+
+@api_router.get("/auth/discord/login")
+async def discord_login():
+    """Redirect to Discord OAuth login"""
+    if not DISCORD_CLIENT_ID:
+        raise HTTPException(status_code=500, detail="Discord integration not configured")
+    
+    params = {
+        "client_id": DISCORD_CLIENT_ID,
+        "redirect_uri": DISCORD_REDIRECT_URI,
+        "response_type": "code",
+        "scope": DISCORD_OAUTH_SCOPES,
+    }
+    discord_url = f"https://discord.com/api/oauth2/authorize?{urlencode(params)}"
+    return {"login_url": discord_url}
+
+@api_router.get("/auth/discord/callback")
+async def discord_callback(code: str = Query(...)):
+    """Handle Discord OAuth callback"""
+    if not code:
+        raise HTTPException(status_code=400, detail="No authorization code provided")
+    
+    # Exchange code for tokens
+    token_data = await discord_exchange_code(code)
+    if not token_data or "access_token" not in token_data:
+        raise HTTPException(status_code=401, detail="Failed to authenticate with Discord")
+    
+    access_token = token_data["access_token"]
+    refresh_token = token_data.get("refresh_token", "")
+    
+    # Get user info
+    discord_user = await discord_get_user(access_token)
+    if not discord_user or "id" not in discord_user:
+        raise HTTPException(status_code=401, detail="Failed to get Discord user info")
+    
+    # Get user's guilds
+    guilds = await discord_get_guilds(access_token)
+    
+    discord_id = discord_user["id"]
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Build avatar URL
+    avatar_hash = discord_user.get("avatar")
+    if avatar_hash:
+        avatar_url = f"https://cdn.discordapp.com/avatars/{discord_id}/{avatar_hash}.png?size=256"
+    else:
+        # Default Discord avatar
+        discriminator = discord_user.get("discriminator", "0")
+        default_avatar_num = int(discriminator) % 5 if discriminator != "0" else int(discord_id) >> 22 % 6
+        avatar_url = f"https://cdn.discordapp.com/embed/avatars/{default_avatar_num}.png"
+    
+    discord_doc = {
+        "discord_id": discord_id,
+        "username": discord_user.get("username", "Discord User"),
+        "discriminator": discord_user.get("discriminator", "0"),
+        "global_name": discord_user.get("global_name"),
+        "avatar": avatar_url,
+        "discord_access_token": access_token,
+        "discord_refresh_token": refresh_token,
+        "guilds": [{"id": g["id"], "name": g["name"], "icon": g.get("icon")} for g in guilds[:10]],
+        "last_discord_sync": now
+    }
+    
+    # Create JWT token for Discord user
+    jwt_token = create_jwt_token(discord_id, "discord")
+    
+    # Redirect back to frontend with token
+    redirect_url = f"{FRONTEND_URL}/auth/callback?token={jwt_token}&platform=discord"
+    return RedirectResponse(url=redirect_url)
+
+@api_router.post("/auth/discord/link")
+async def link_discord(request: Request, token_data: dict = Depends(get_current_user)):
+    """Link Discord account to existing Steam/Xbox account"""
+    body = await request.json()
+    code = body.get("code")
+    
+    if not code:
+        raise HTTPException(status_code=400, detail="No authorization code provided")
+    
+    # Exchange code for tokens
+    discord_token_data = await discord_exchange_code(code)
+    if not discord_token_data or "access_token" not in discord_token_data:
+        raise HTTPException(status_code=401, detail="Failed to authenticate with Discord")
+    
+    access_token = discord_token_data["access_token"]
+    refresh_token = discord_token_data.get("refresh_token", "")
+    
+    # Get Discord user info
+    discord_user = await discord_get_user(access_token)
+    if not discord_user or "id" not in discord_user:
+        raise HTTPException(status_code=401, detail="Failed to get Discord user info")
+    
+    guilds = await discord_get_guilds(access_token)
+    
+    discord_id = discord_user["id"]
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Build avatar URL
+    avatar_hash = discord_user.get("avatar")
+    if avatar_hash:
+        avatar_url = f"https://cdn.discordapp.com/avatars/{discord_id}/{avatar_hash}.png?size=256"
+    else:
+        default_avatar_num = int(discord_user.get("discriminator", "0")) % 5
+        avatar_url = f"https://cdn.discordapp.com/embed/avatars/{default_avatar_num}.png"
+    
+    discord_doc = {
+        "discord_id": discord_id,
+        "discord_username": discord_user.get("username", "Discord User"),
+        "discord_discriminator": discord_user.get("discriminator", "0"),
+        "discord_global_name": discord_user.get("global_name"),
+        "discord_avatar": avatar_url,
+        "discord_access_token": access_token,
+        "discord_refresh_token": refresh_token,
+        "discord_guilds": [{"id": g["id"], "name": g["name"], "icon": g.get("icon")} for g in guilds[:10]],
+        "last_discord_sync": now
+    }
+    
+    # Update existing user with Discord info
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform == "xbox":
+        await db.users.update_one({"xuid": user_id}, {"$set": discord_doc})
+    else:
+        await db.users.update_one({"steamid": user_id}, {"$set": discord_doc})
+    
+    return {"success": True, "discord_user": {
+        "id": discord_id,
+        "username": discord_user.get("username"),
+        "avatar": avatar_url
+    }}
+
+@api_router.get("/auth/discord/status")
+async def get_discord_status(token_data: dict = Depends(get_current_user)):
+    """Get user's Discord connection status"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id}, {"_id": 0})
+    elif platform == "discord":
+        user = await db.users.find_one({"discord_id": user_id}, {"_id": 0})
+    else:
+        user = await db.users.find_one({"steamid": user_id}, {"_id": 0})
+    
+    if not user:
+        return {"connected": False}
+    
+    discord_id = user.get("discord_id")
+    if not discord_id:
+        return {"connected": False}
+    
+    return {
+        "connected": True,
+        "discord_id": discord_id,
+        "discord_username": user.get("discord_username") or user.get("username"),
+        "discord_avatar": user.get("discord_avatar") or user.get("avatar"),
+        "discord_guilds": user.get("discord_guilds") or user.get("guilds", [])
+    }
+
+@api_router.post("/auth/discord/unlink")
+async def unlink_discord(token_data: dict = Depends(get_current_user)):
+    """Unlink Discord account from user"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    unset_fields = {
+        "discord_id": "",
+        "discord_username": "",
+        "discord_discriminator": "",
+        "discord_global_name": "",
+        "discord_avatar": "",
+        "discord_access_token": "",
+        "discord_refresh_token": "",
+        "discord_guilds": "",
+        "last_discord_sync": ""
+    }
+    
+    if platform == "xbox":
+        await db.users.update_one({"xuid": user_id}, {"$unset": unset_fields})
+    else:
+        await db.users.update_one({"steamid": user_id}, {"$unset": unset_fields})
+    
+    return {"success": True}
+
 @api_router.get("/auth/me")
 async def get_current_user_info(token_data: dict = Depends(get_current_user)):
     """Get current authenticated user info"""
