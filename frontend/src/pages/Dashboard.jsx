@@ -116,6 +116,27 @@ const Dashboard = () => {
     return `${hours} hrs`;
   };
 
+  const generateShareLink = async () => {
+    setShareLoading(true);
+    try {
+      const response = await fetch(`${API}/profile/generate-share-link`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const fullUrl = `${window.location.origin}${data.share_url}`;
+        setShareLink(fullUrl);
+        // Copy to clipboard
+        navigator.clipboard.writeText(fullUrl);
+      }
+    } catch (error) {
+      console.error('Error generating share link:', error);
+    } finally {
+      setShareLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <Layout>
