@@ -1,8 +1,8 @@
 {
-  "total_tests": 11,
-  "passed_tests": 10,
+  "total_tests": 18,
+  "passed_tests": 17,
   "failed_tests": 1,
-  "success_rate": 90.9,
+  "success_rate": 94.4,
   "test_details": [
     {
       "test": "API Root Endpoint",
@@ -21,7 +21,7 @@
     {
       "test": "Xbox Login Endpoint",
       "passed": true,
-      "details": "Xbox login response: {'error': 'Xbox integration not configured. Please add OPENXBL_API_KEY to backend .env file.'}",
+      "details": "Xbox auto-login successful, token obtained",
       "expected_status": 200,
       "actual_status": 200
     },
@@ -80,6 +80,55 @@
       "details": "Correctly returns 401 Unauthorized",
       "expected_status": 401,
       "actual_status": 401
+    },
+    {
+      "test": "Discord Auth Login URL",
+      "passed": true,
+      "details": "Discord login URL generated: https://discord.com/api/oauth2/authorize?client_id=1458781094156701849&redirect_uri=http%3A%2F%2Fnin...",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Share Profile Generate",
+      "passed": true,
+      "details": "Share link generated: 566d33e7",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Share Profile Access",
+      "passed": true,
+      "details": "Shared profile accessed: Quizcraft8893 with 0 games",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Suggestions Unplayed Games",
+      "passed": true,
+      "details": "Unplayed games suggestions: 0 games returned",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Suggestions Similar Players",
+      "passed": true,
+      "details": "Similar players suggestions: 0 players returned",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Search Users by Name",
+      "passed": true,
+      "details": "User search by name: 1 results returned",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Search Users by Steam ID",
+      "passed": true,
+      "details": "User search by Steam ID: 1 results returned",
+      "expected_status": 200,
+      "actual_status": 200
     }
   ]
 }
