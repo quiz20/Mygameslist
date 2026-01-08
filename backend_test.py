@@ -153,16 +153,24 @@ class SteamGameListAPITester:
             return False
 
     def test_xbox_login_endpoint(self):
-        """Test Xbox login endpoint"""
+        """Test Xbox login endpoint and get auth token"""
         try:
             response = requests.get(f"{self.api_url}/auth/xbox/login", timeout=10)
             success = response.status_code == 200
             
             if success:
                 data = response.json()
-                # Should return error message since OPENXBL_API_KEY is not provided
-                success = "error" in data and "Xbox integration not configured" in data.get("error", "")
-                details = f"Xbox login response: {data}" if success else f"Unexpected response: {data}"
+                # Check if we get a token (auto-login configured) or error message
+                if "token" in data:
+                    self.token = data["token"]
+                    success = True
+                    details = f"Xbox auto-login successful, token obtained"
+                elif "error" in data:
+                    success = "Xbox integration not configured" in data.get("error", "")
+                    details = f"Xbox login response: {data}" if success else f"Unexpected response: {data}"
+                else:
+                    success = False
+                    details = f"Unexpected response format: {data}"
             else:
                 details = f"HTTP {response.status_code}: {response.text[:200]}"
             
