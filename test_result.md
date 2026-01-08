@@ -206,13 +206,9 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Discord OAuth Login URL Generation"
-    - "Share Profile Link Generation"
-    - "Share Profile Access"
-    - "Unplayed Games Suggestions"
-    - "Similar Players Suggestions"
-    - "User Search by Name"
-    - "User Search by Steam ID"
+    - "Click Sound Implementation"
+    - "Custom Background Profile Settings"
+    - "Games to Buy Tab in Suggestions"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
