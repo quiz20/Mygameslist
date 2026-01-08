@@ -38,10 +38,15 @@ const Settings = () => {
       });
       if (response.ok) {
         const data = await response.json();
+        // Handle both response formats
         if (data.background) {
           setBackgroundUrl(data.background.url || '');
           setBackgroundColor(data.background.color || '');
           setBackgroundStyle(data.background.style || 'cover');
+        } else {
+          setBackgroundUrl(data.background_url || '');
+          setBackgroundColor(data.background_color || '');
+          setBackgroundStyle(data.background_style || 'cover');
         }
       }
     } catch (error) {
