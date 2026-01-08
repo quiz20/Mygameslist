@@ -281,6 +281,69 @@ async def xbox_search_player(api_key: str, gamertag: str) -> dict:
         logger.error(f"Error searching Xbox player: {e}")
         return {}
 
+# ==================== Discord API Helpers ====================
+
+async def discord_exchange_code(code: str) -> dict:
+    """Exchange authorization code for access token"""
+    url = f"{DISCORD_API_URL}/oauth2/token"
+    data = {
+        "client_id": DISCORD_CLIENT_ID,
+        "client_secret": DISCORD_CLIENT_SECRET,
+        "grant_type": "authorization_code",
+        "code": code,
+        "redirect_uri": DISCORD_REDIRECT_URI,
+    }
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    try:
+        response = await http_client.post(url, data=data, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.error(f"Error exchanging Discord code: {e}")
+        return {}
+
+async def discord_get_user(access_token: str) -> dict:
+    """Get Discord user info"""
+    url = f"{DISCORD_API_URL}/users/@me"
+    headers = {"Authorization": f"Bearer {access_token}"}
+    try:
+        response = await http_client.get(url, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.error(f"Error getting Discord user: {e}")
+        return {}
+
+async def discord_get_guilds(access_token: str) -> List[dict]:
+    """Get Discord user's guilds/servers"""
+    url = f"{DISCORD_API_URL}/users/@me/guilds"
+    headers = {"Authorization": f"Bearer {access_token}"}
+    try:
+        response = await http_client.get(url, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.error(f"Error getting Discord guilds: {e}")
+        return []
+
+async def discord_refresh_token(refresh_token: str) -> dict:
+    """Refresh Discord access token"""
+    url = f"{DISCORD_API_URL}/oauth2/token"
+    data = {
+        "client_id": DISCORD_CLIENT_ID,
+        "client_secret": DISCORD_CLIENT_SECRET,
+        "grant_type": "refresh_token",
+        "refresh_token": refresh_token,
+    }
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    try:
+        response = await http_client.post(url, data=data, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        logger.error(f"Error refreshing Discord token: {e}")
+        return {}
+
 # ==================== Steam Auth Routes ====================
 
 @api_router.get("/auth/login")
