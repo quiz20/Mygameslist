@@ -1,8 +1,8 @@
 {
-  "total_tests": 18,
-  "passed_tests": 17,
-  "failed_tests": 1,
-  "success_rate": 94.4,
+  "total_tests": 24,
+  "passed_tests": 21,
+  "failed_tests": 3,
+  "success_rate": 87.5,
   "test_details": [
     {
       "test": "API Root Endpoint",
@@ -91,7 +91,7 @@
     {
       "test": "Share Profile Generate",
       "passed": true,
-      "details": "Share link generated: 566d33e7",
+      "details": "Share link generated: a09ff032",
       "expected_status": 200,
       "actual_status": 200
     },
@@ -129,6 +129,48 @@
       "details": "User search by Steam ID: 1 results returned",
       "expected_status": 200,
       "actual_status": 200
+    },
+    {
+      "test": "Wishlist Endpoint",
+      "passed": true,
+      "details": "Wishlist endpoint: 0 items returned for xbox",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Steam Deals Endpoint",
+      "passed": true,
+      "details": "Steam deals endpoint: 10 deals returned",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Xbox Deals Endpoint",
+      "passed": true,
+      "details": "Xbox deals endpoint: 0 deals, message: Xbox deals API not publicly available. Check Xbox....",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Profile Background Get",
+      "passed": false,
+      "details": "HTTP 404: {\"detail\":\"Profile not found\"}",
+      "expected_status": 200,
+      "actual_status": 404
+    },
+    {
+      "test": "Profile Background Post",
+      "passed": true,
+      "details": "Profile background post: {'success': True, 'background': {'profile_background_url': 'https://example.com/bg.jpg', 'profile_background_color': '#000000', 'profile_background_style': 'cover'}}",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "test": "Profile Background Get After Post",
+      "passed": false,
+      "details": "HTTP 404: {\"detail\":\"Profile not found\"}",
+      "expected_status": 200,
+      "actual_status": 404
     }
   ]
 }
