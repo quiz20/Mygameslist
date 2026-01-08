@@ -203,7 +203,28 @@ const Layout = ({ children }) => {
                 >
                   💡 Suggestions
                 </Link>
+                <Link 
+                  to="/wishlist" 
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  🎁 Wishlist
+                </Link>
+                <Link 
+                  to="/deals" 
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  💰 Deals
+                </Link>
                 <div className="border-t border-win-border-dark my-1" />
+                <Link 
+                  to="/settings" 
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  ⚙️ Settings
+                </Link>
                 <button 
                   onClick={() => { playClick(); setShowStartMenu(false); handleLogout(); }}
                   className="block w-full text-left px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
