@@ -1114,7 +1114,7 @@ async def get_stats_overview(token_data: dict = Depends(get_current_user)):
 
 @api_router.post("/profile/background")
 async def set_profile_background(request: Request, token_data: dict = Depends(get_current_user)):
-    """Set custom profile background"""
+    """Set custom profile and site background"""
     user_id = token_data["user_id"]
     platform = token_data["platform"]
     
@@ -1122,11 +1122,13 @@ async def set_profile_background(request: Request, token_data: dict = Depends(ge
     background_url = body.get("background_url", "")
     background_color = body.get("background_color", "")
     background_style = body.get("background_style", "cover")  # cover, contain, tile
+    site_background_color = body.get("site_background_color", "#000000")
     
     background_doc = {
         "profile_background_url": background_url,
         "profile_background_color": background_color,
-        "profile_background_style": background_style
+        "profile_background_style": background_style,
+        "site_background_color": site_background_color
     }
     
     if platform == "xbox":
@@ -1140,7 +1142,7 @@ async def set_profile_background(request: Request, token_data: dict = Depends(ge
 
 @api_router.get("/profile/background")
 async def get_profile_background(token_data: dict = Depends(get_current_user)):
-    """Get user's profile background settings"""
+    """Get user's profile and site background settings"""
     user_id = token_data["user_id"]
     platform = token_data["platform"]
     
@@ -1157,7 +1159,8 @@ async def get_profile_background(token_data: dict = Depends(get_current_user)):
     return {
         "background_url": user.get("profile_background_url", ""),
         "background_color": user.get("profile_background_color", ""),
-        "background_style": user.get("profile_background_style", "cover")
+        "background_style": user.get("profile_background_style", "cover"),
+        "site_background_color": user.get("site_background_color", "#000000")
     }
 
 @api_router.get("/profile/{target_steamid}")
