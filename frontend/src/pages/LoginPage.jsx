@@ -5,6 +5,26 @@ import { useSoundEffects } from '../hooks/useSoundEffects';
 
 const LoginPage = () => {
   const { login, loginXbox } = useAuth();
+  const { playClick, playStartup } = useSoundEffects();
+
+  // Play Windows 95 startup sound when page loads
+  useEffect(() => {
+    // Small delay to ensure user has interacted with page
+    const timer = setTimeout(() => {
+      playStartup();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [playStartup]);
+
+  const handleSteamLogin = () => {
+    playClick();
+    login();
+  };
+
+  const handleXboxLogin = () => {
+    playClick();
+    loginXbox();
+  };
 
   return (
     <div className="min-h-screen bg-retro-black flex flex-col">
