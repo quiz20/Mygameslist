@@ -39,6 +39,9 @@ DISCORD_REDIRECT_URI = os.environ.get('DISCORD_REDIRECT_URI', '')
 DISCORD_API_URL = "https://discord.com/api/v10"
 DISCORD_OAUTH_SCOPES = "identify guilds"
 
+# Share link domain
+SHARE_DOMAIN = os.environ.get('SHARE_DOMAIN', FRONTEND_URL)
+
 # Create the main app
 app = FastAPI()
 
