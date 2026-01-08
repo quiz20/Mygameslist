@@ -301,7 +301,7 @@ const Dashboard = () => {
         </div>
 
         {/* Quick Actions */}
-        <div className="md:col-span-12">
+        <div className="md:col-span-8">
           <WindowCard title="QUICK ACTIONS" variant="yellow">
             <div className="flex flex-wrap gap-4">
               <Link to="/library">
@@ -326,6 +326,15 @@ const Dashboard = () => {
               </Link>
             </div>
           </WindowCard>
+        </div>
+
+        {/* Discord Connection */}
+        <div className="md:col-span-4">
+          <DiscordStatusCard 
+            discordStatus={discordStatus}
+            onLink={linkDiscord}
+            onUnlink={unlinkDiscord}
+          />
         </div>
       </div>
     </Layout>
