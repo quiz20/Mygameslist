@@ -10,10 +10,21 @@ const Layout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [showStartMenu, setShowStartMenu] = useState(false);
+  const { playClick, playAlert } = useSoundEffects();
+
+  // Play alert sound when user returns to tab
+  useTabFocus(() => {
+    playAlert();
+  });
 
   const handleLogout = () => {
+    playClick();
     logout();
     navigate('/');
+  };
+
+  const handleNavClick = () => {
+    playClick();
   };
 
   const isActive = (path) => location.pathname === path;
