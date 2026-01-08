@@ -179,46 +179,57 @@ const Dashboard = () => {
         {/* User Profile Card */}
         <div className="md:col-span-4">
           <WindowCard title="USER PROFILE" variant="yellow">
-            <div className="text-center">
-              <img 
-                src={user?.avatarfull || user?.avatar} 
-                alt={user?.personaname || user?.gamertag}
-                className="w-24 h-24 mx-auto border-4 border-retro-black mb-4"
-              />
-              <h2 className="font-pixel text-sm text-retro-black mb-2">
-                {user?.personaname || user?.gamertag}
-              </h2>
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <StatusIndicator online={true} />
-                <span className="font-vt text-lg">Online</span>
-                <PlatformBadge platform={user?.platform} />
-              </div>
-              
-              <div className="mt-4 text-left bg-retro-black text-retro-yellow p-3 font-vt text-lg">
-                {user?.platform === 'xbox' ? (
-                  <>
-                    <div>Gamertag: {user?.gamertag}</div>
-                    <div>Gamerscore: {user?.gamerscore?.toLocaleString() || 0}</div>
-                  </>
-                ) : (
-                  <div>Steam ID: {user?.steamid}</div>
-                )}
-              </div>
-              
-              {/* Share Profile Button */}
-              <div className="mt-4">
-                <RetroButton 
-                  onClick={generateShareLink}
-                  disabled={shareLoading}
-                  className="w-full text-sm"
-                >
-                  {shareLoading ? 'GENERATING...' : '🔗 SHARE PROFILE'}
-                </RetroButton>
-                {shareLink && (
-                  <div className="mt-2 p-2 bg-green-100 border border-green-500 text-green-800 font-courier text-xs break-all">
-                    ✓ Link copied! {shareLink}
-                  </div>
-                )}
+            <div 
+              className="text-center p-4 -m-4 rounded"
+              style={{
+                backgroundColor: profileBackground?.color || 'transparent',
+                backgroundImage: profileBackground?.url ? `url(${profileBackground.url})` : 'none',
+                backgroundSize: profileBackground?.style === 'tile' ? 'auto' : profileBackground?.style || 'cover',
+                backgroundPosition: 'center',
+                backgroundRepeat: profileBackground?.style === 'tile' ? 'repeat' : 'no-repeat'
+              }}
+            >
+              <div className={profileBackground?.url || profileBackground?.color ? 'bg-win-grey bg-opacity-90 p-4 rounded' : ''}>
+                <img 
+                  src={user?.avatarfull || user?.avatar} 
+                  alt={user?.personaname || user?.gamertag}
+                  className="w-24 h-24 mx-auto border-4 border-retro-black mb-4"
+                />
+                <h2 className="font-pixel text-sm text-retro-black mb-2">
+                  {user?.personaname || user?.gamertag}
+                </h2>
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <StatusIndicator online={true} />
+                  <span className="font-vt text-lg">Online</span>
+                  <PlatformBadge platform={user?.platform} />
+                </div>
+                
+                <div className="mt-4 text-left bg-retro-black text-retro-yellow p-3 font-vt text-lg">
+                  {user?.platform === 'xbox' ? (
+                    <>
+                      <div>Gamertag: {user?.gamertag}</div>
+                      <div>Gamerscore: {user?.gamerscore?.toLocaleString() || 0}</div>
+                    </>
+                  ) : (
+                    <div>Steam ID: {user?.steamid}</div>
+                  )}
+                </div>
+                
+                {/* Share Profile Button */}
+                <div className="mt-4">
+                  <RetroButton 
+                    onClick={generateShareLink}
+                    disabled={shareLoading}
+                    className="w-full text-sm"
+                  >
+                    {shareLoading ? 'GENERATING...' : '🔗 SHARE PROFILE'}
+                  </RetroButton>
+                  {shareLink && (
+                    <div className="mt-2 p-2 bg-green-100 border border-green-500 text-green-800 font-courier text-xs break-all">
+                      ✓ Link copied! {shareLink}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </WindowCard>
