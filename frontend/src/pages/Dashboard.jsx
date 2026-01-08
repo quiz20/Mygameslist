@@ -88,6 +88,13 @@ const Dashboard = () => {
     }
   }, [token]);
 
+  // Debug: log the background state
+  useEffect(() => {
+    if (profileBackground) {
+      console.log('Profile background state:', profileBackground);
+    }
+  }, [profileBackground]);
+
   const fetchProfileBackground = async () => {
     try {
       const response = await fetch(`${API}/profile/background`, {
