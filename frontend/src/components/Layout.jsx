@@ -92,6 +92,14 @@ const Layout = ({ children }) => {
                 🌐 CROSSPLAY
               </RetroButton>
             </Link>
+            <Link to="/suggestions" onClick={handleNavClick}>
+              <RetroButton 
+                className={`text-sm ${isActive('/suggestions') ? 'bg-retro-yellow' : ''}`}
+                data-testid="nav-suggestions"
+              >
+                💡 SUGGEST
+              </RetroButton>
+            </Link>
           </div>
 
           {/* User Info */}
