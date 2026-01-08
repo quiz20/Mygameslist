@@ -14,6 +14,9 @@ import Achievements from "./pages/Achievements";
 import CrossplayPage from "./pages/CrossplayPage";
 import Suggestions from "./pages/Suggestions";
 import ShareProfile from "./pages/ShareProfile";
+import Wishlist from "./pages/Wishlist";
+import Deals from "./pages/Deals";
+import Settings from "./pages/Settings";
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
