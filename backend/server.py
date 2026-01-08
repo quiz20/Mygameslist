@@ -1452,6 +1452,180 @@ async def get_similar_players(token_data: dict = Depends(get_current_user)):
     
     return {"players": result}
 
+# ==================== Wishlist Routes ====================
+
+@api_router.get("/wishlist")
+async def get_wishlist(token_data: dict = Depends(get_current_user)):
+    """Get user's Steam wishlist"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform == "xbox":
+        # Xbox doesn't have a public wishlist API
+        return {"wishlist": [], "message": "Xbox wishlist not available via API", "platform": "xbox"}
+    
+    # Steam wishlist API
+    try:
+        url = f"https://store.steampowered.com/wishlist/profiles/{user_id}/wishlistdata/?p=0"
+        response = await http_client.get(url)
+        
+        if response.status_code == 200:
+            data = response.json()
+            if isinstance(data, dict) and data:
+                wishlist_items = []
+                for appid, item in list(data.items())[:20]:  # Limit to 20 items
+                    if isinstance(item, dict):
+                        # Check if on sale
+                        subs = item.get("subs", [])
+                        discount = 0
+                        price = "N/A"
+                        for sub in subs:
+                            if sub.get("discount_pct", 0) > discount:
+                                discount = sub.get("discount_pct", 0)
+                                price = sub.get("price", "N/A")
+                        
+                        wishlist_items.append({
+                            "appid": appid,
+                            "name": item.get("name", "Unknown"),
+                            "capsule": f"https://steamcdn-a.akamaihd.net/steam/apps/{appid}/header.jpg",
+                            "review_score": item.get("review_score", 0),
+                            "release_date": item.get("release_string", "TBA"),
+                            "priority": item.get("priority", 0),
+                            "discount": discount,
+                            "price": price,
+                            "on_sale": discount > 0
+                        })
+                
+                # Sort by priority
+                wishlist_items.sort(key=lambda x: x.get("priority", 999))
+                return {"wishlist": wishlist_items, "platform": "steam"}
+        
+        return {"wishlist": [], "message": "Wishlist may be private", "platform": "steam"}
+    except Exception as e:
+        logger.error(f"Error fetching wishlist: {e}")
+        return {"wishlist": [], "error": str(e), "platform": "steam"}
+
+# ==================== Games on Sale Routes ====================
+
+@api_router.get("/deals/steam")
+async def get_steam_deals(token_data: dict = Depends(get_current_user)):
+    """Get Steam games on sale from user's wishlist and popular deals"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    deals = []
+    
+    # First, check user's wishlist for deals
+    if platform == "steam":
+        try:
+            wishlist_response = await get_wishlist(token_data)
+            if wishlist_response.get("wishlist"):
+                for item in wishlist_response["wishlist"]:
+                    if item.get("on_sale"):
+                        deals.append({
+                            "appid": item["appid"],
+                            "name": item["name"],
+                            "image": item["capsule"],
+                            "discount": item["discount"],
+                            "price": item["price"],
+                            "source": "wishlist",
+                            "platform": "steam"
+                        })
+        except Exception as e:
+            logger.error(f"Error fetching wishlist deals: {e}")
+    
+    # Get featured deals from Steam
+    try:
+        url = "https://store.steampowered.com/api/featuredcategories"
+        response = await http_client.get(url)
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Get specials
+            specials = data.get("specials", {}).get("items", [])
+            for item in specials[:10]:
+                if item.get("discount_percent", 0) > 0:
+                    # Check if not already in deals
+                    existing_ids = {d["appid"] for d in deals}
+                    if str(item.get("id")) not in existing_ids:
+                        deals.append({
+                            "appid": str(item.get("id")),
+                            "name": item.get("name", "Unknown"),
+                            "image": item.get("header_image", ""),
+                            "discount": item.get("discount_percent", 0),
+                            "original_price": item.get("original_price", 0) / 100,
+                            "final_price": item.get("final_price", 0) / 100,
+                            "source": "featured",
+                            "platform": "steam"
+                        })
+    except Exception as e:
+        logger.error(f"Error fetching Steam deals: {e}")
+    
+    return {"deals": deals[:20], "platform": "steam"}
+
+@api_router.get("/deals/xbox")
+async def get_xbox_deals(token_data: dict = Depends(get_current_user)):
+    """Get Xbox Game Pass and deals info"""
+    # Xbox doesn't have a public deals API, but we can provide Game Pass info
+    return {
+        "deals": [],
+        "message": "Xbox deals API not publicly available. Check Xbox.com for current deals.",
+        "game_pass_url": "https://www.xbox.com/en-US/xbox-game-pass/games",
+        "platform": "xbox"
+    }
+
+# ==================== Custom Background Routes ====================
+
+@api_router.post("/profile/background")
+async def set_profile_background(request: Request, token_data: dict = Depends(get_current_user)):
+    """Set custom profile background"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    body = await request.json()
+    background_url = body.get("background_url", "")
+    background_color = body.get("background_color", "")
+    background_style = body.get("background_style", "cover")  # cover, contain, tile
+    
+    background_doc = {
+        "profile_background_url": background_url,
+        "profile_background_color": background_color,
+        "profile_background_style": background_style
+    }
+    
+    if platform == "xbox":
+        await db.users.update_one({"xuid": user_id}, {"$set": background_doc})
+    elif platform == "discord":
+        await db.users.update_one({"discord_id": user_id}, {"$set": background_doc})
+    else:
+        await db.users.update_one({"steamid": user_id}, {"$set": background_doc})
+    
+    return {"success": True, "background": background_doc}
+
+@api_router.get("/profile/background")
+async def get_profile_background(token_data: dict = Depends(get_current_user)):
+    """Get user's profile background settings"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id}, {"_id": 0})
+    elif platform == "discord":
+        user = await db.users.find_one({"discord_id": user_id}, {"_id": 0})
+    else:
+        user = await db.users.find_one({"steamid": user_id}, {"_id": 0})
+    
+    if not user:
+        return {"background": None}
+    
+    return {
+        "background": {
+            "url": user.get("profile_background_url", ""),
+            "color": user.get("profile_background_color", ""),
+            "style": user.get("profile_background_style", "cover")
+        }
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
