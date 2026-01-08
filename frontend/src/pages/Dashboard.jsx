@@ -181,19 +181,27 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6" data-testid="dashboard">
         {/* User Profile Card */}
         <div className="md:col-span-4">
-          <WindowCard title="USER PROFILE" variant="yellow">
-            <div 
-              className="text-center p-4 -m-4"
-              style={{
-                backgroundColor: profileBackground?.color || undefined,
-                backgroundImage: profileBackground?.url ? `url(${profileBackground.url})` : undefined,
-                backgroundSize: profileBackground?.style === 'tile' ? 'auto' : (profileBackground?.style || 'cover'),
-                backgroundPosition: 'center',
-                backgroundRepeat: profileBackground?.style === 'tile' ? 'repeat' : 'no-repeat',
-                minHeight: '300px'
-              }}
-            >
-              <div className={`p-4 rounded ${profileBackground?.url || profileBackground?.color ? 'bg-white bg-opacity-85' : ''}`}>
+          <div 
+            className="shadow-retro border-t-2 border-l-2 border-win-border-light border-b-2 border-r-2 border-b-win-border-dark border-r-win-border-dark overflow-hidden"
+            style={{
+              backgroundColor: profileBackground?.color || '#c0c0c0',
+              backgroundImage: profileBackground?.url ? `url(${profileBackground.url})` : undefined,
+              backgroundSize: profileBackground?.style === 'tile' ? 'auto' : (profileBackground?.style || 'cover'),
+              backgroundPosition: 'center',
+              backgroundRepeat: profileBackground?.style === 'tile' ? 'repeat' : 'no-repeat'
+            }}
+          >
+            {/* Title Bar */}
+            <div className="bg-gradient-to-r from-retro-black to-retro-yellow text-black px-2 py-1 font-pixel text-xs flex justify-between items-center">
+              <span className="truncate">USER PROFILE</span>
+              <div className="flex gap-1">
+                <span className="w-4 h-4 bg-win-grey border border-win-border-dark flex items-center justify-center text-black text-xs font-bold">_</span>
+                <span className="w-4 h-4 bg-win-grey border border-win-border-dark flex items-center justify-center text-black text-xs font-bold">□</span>
+              </div>
+            </div>
+            {/* Content */}
+            <div className="p-4">
+              <div className={`text-center p-4 rounded ${profileBackground?.url || profileBackground?.color ? 'bg-white bg-opacity-90' : 'bg-win-grey'}`}>
                 <img 
                   src={user?.avatarfull || user?.avatar} 
                   alt={user?.personaname || user?.gamertag}
@@ -236,7 +244,7 @@ const Dashboard = () => {
                 </div>
               </div>
             </div>
-          </WindowCard>
+          </div>
         </div>
 
         {/* Stats Overview */}
