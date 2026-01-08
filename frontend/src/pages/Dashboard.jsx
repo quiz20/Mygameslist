@@ -183,6 +183,22 @@ const Dashboard = () => {
                   <div>Steam ID: {user?.steamid}</div>
                 )}
               </div>
+              
+              {/* Share Profile Button */}
+              <div className="mt-4">
+                <RetroButton 
+                  onClick={generateShareLink}
+                  disabled={shareLoading}
+                  className="w-full text-sm"
+                >
+                  {shareLoading ? 'GENERATING...' : '🔗 SHARE PROFILE'}
+                </RetroButton>
+                {shareLink && (
+                  <div className="mt-2 p-2 bg-green-100 border border-green-500 text-green-800 font-courier text-xs break-all">
+                    ✓ Link copied! {shareLink}
+                  </div>
+                )}
+              </div>
             </div>
           </WindowCard>
         </div>
