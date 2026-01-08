@@ -380,7 +380,7 @@ class SteamGameListAPITester:
 
     def run_all_tests(self):
         """Run all backend tests"""
-        print("🚀 Starting Steam Games List API Tests...")
+        print("🚀 Starting MyGamesList API Tests...")
         print(f"Testing API at: {self.api_url}")
         print("=" * 60)
         
@@ -394,6 +394,22 @@ class SteamGameListAPITester:
         
         # Test authentication and authorization
         self.test_protected_endpoint_without_auth()
+        
+        # Test new features (Discord, Share Profile, Suggestions, Search)
+        print("\n🔍 Testing New Features...")
+        self.test_discord_auth_login()
+        
+        # Only test authenticated endpoints if we have a token
+        if self.token:
+            print("🔐 Testing authenticated endpoints...")
+            self.test_share_profile_generate()
+            self.test_share_profile_access()
+            self.test_suggestions_unplayed_games()
+            self.test_suggestions_similar_players()
+            self.test_search_users_by_name()
+            self.test_search_users_by_steamid()
+        else:
+            print("⚠️  No auth token available, skipping authenticated endpoint tests")
         
         print("\n" + "=" * 60)
         print(f"📊 Test Results: {self.tests_passed}/{self.tests_run} tests passed")
