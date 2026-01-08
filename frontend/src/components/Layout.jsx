@@ -5,12 +5,44 @@ import { RetroButton, MarqueeBanner } from './RetroUI';
 import DonationSection from './DonationSection';
 import { useSoundEffects, useTabFocus } from '../hooks/useSoundEffects';
 
-const Layout = ({ children }) => {
-  const { user, platform, logout } = useAuth();
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const Layout = ({ children, siteBackground }) => {
+  const { user, platform, logout, token } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [showStartMenu, setShowStartMenu] = useState(false);
+  const [siteBgColor, setSiteBgColor] = useState(siteBackground || '#000000');
   const { playClick, playAlert } = useSoundEffects();
+
+  // Fetch site background on mount
+  useEffect(() => {
+    if (token && !siteBackground) {
+      fetchSiteBackground();
+    }
+  }, [token]);
+
+  // Update when prop changes
+  useEffect(() => {
+    if (siteBackground) {
+      setSiteBgColor(siteBackground);
+    }
+  }, [siteBackground]);
+
+  const fetchSiteBackground = async () => {
+    try {
+      const response = await fetch(`${API}/profile/background`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSiteBgColor(data.site_background_color || '#000000');
+      }
+    } catch (error) {
+      console.error('Error fetching site background:', error);
+    }
+  };
 
   // Play alert sound when user returns to tab
   useTabFocus(() => {
@@ -34,7 +66,7 @@ const Layout = ({ children }) => {
   };
 
   return (
-    <div className="min-h-screen bg-retro-black flex flex-col pb-12">
+    <div className="min-h-screen flex flex-col pb-12" style={{ backgroundColor: siteBgColor }}>
       {/* Marquee Banner */}
       <MarqueeBanner>
         ★★★ MYGAMESLIST ★★★ LOGGED IN AS: {user?.personaname?.toUpperCase() || user?.gamertag?.toUpperCase()} ★★★ 
