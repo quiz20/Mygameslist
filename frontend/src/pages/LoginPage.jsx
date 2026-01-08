@@ -69,18 +69,18 @@ const LoginPage = () => {
               {/* Login Buttons */}
               <div className="space-y-3">
                 <RetroButton 
-                  onClick={login} 
+                  onClick={handleSteamLogin} 
                   variant="default"
-                  className="w-full text-xl py-3 bg-blue-900 text-white hover:bg-blue-800 border-t-blue-700 border-l-blue-700 border-b-blue-950 border-r-blue-950"
+                  className="w-full text-xl py-3 !bg-blue-900 text-white hover:!bg-blue-800 border-t-blue-700 border-l-blue-700 border-b-blue-950 border-r-blue-950"
                   data-testid="steam-login-btn"
                 >
                   🎮 LOGIN WITH STEAM
                 </RetroButton>
                 
                 <RetroButton 
-                  onClick={loginXbox} 
+                  onClick={handleXboxLogin} 
                   variant="default"
-                  className="w-full text-xl py-3 bg-green-600 text-white hover:bg-green-500 border-t-green-400 border-l-green-400 border-b-green-800 border-r-green-800"
+                  className="w-full text-xl py-3 !bg-green-600 text-white hover:!bg-green-500 border-t-green-400 border-l-green-400 border-b-green-800 border-r-green-800"
                   data-testid="xbox-login-btn"
                 >
                   🎮 LOGIN WITH XBOX
