@@ -1115,10 +1115,33 @@ async def get_profile(target_steamid: str, token_data: dict = Depends(get_curren
 
 # ==================== Search Routes ====================
 
+async def resolve_steam_friend_code(friend_code: str) -> Optional[str]:
+    """Convert Steam Friend Code to Steam ID"""
+    # Steam friend codes are base-32 encoded and usually 8-10 chars
+    # They map to the lower 32 bits of the 64-bit Steam ID
+    try:
+        # Remove any dashes or spaces
+        code = friend_code.replace("-", "").replace(" ", "").upper()
+        if len(code) >= 6 and len(code) <= 10:
+            # Steam friend code alphabet
+            alphabet = "BCDFGHJKMNPQRTVW"
+            value = 0
+            for char in code:
+                if char in alphabet:
+                    value = value * 16 + alphabet.index(char)
+            # Convert to Steam64 ID
+            if value > 0:
+                steam64 = value + 76561197960265728
+                return str(steam64)
+    except Exception as e:
+        logger.error(f"Error resolving friend code: {e}")
+    return None
+
 @api_router.get("/search/users")
 async def search_users(query: str, token_data: dict = Depends(get_current_user)):
-    """Search for users by username/gamertag or Steam ID"""
+    """Search for users by username/gamertag, Steam ID, or Friend Code"""
     results = []
+    query = query.strip()
     
     # Check if query looks like a Steam ID (all digits, 17 chars)
     if query.isdigit() and len(query) == 17:
@@ -1133,8 +1156,29 @@ async def search_users(query: str, token_data: dict = Depends(get_current_user))
                 "avatarfull": p.get("avatarfull"),
                 "platform": "steam"
             })
-    else:
-        # Search Steam vanity URL
+    # Check if it looks like a Steam Friend Code (6-10 alphanumeric chars, often with dashes)
+    elif len(query.replace("-", "").replace(" ", "")) >= 6 and len(query.replace("-", "").replace(" ", "")) <= 12:
+        code_clean = query.replace("-", "").replace(" ", "").upper()
+        # Check if it's all valid friend code characters
+        valid_chars = set("BCDFGHJKMNPQRTVW0123456789")
+        if all(c in valid_chars for c in code_clean):
+            steamid = await resolve_steam_friend_code(query)
+            if steamid:
+                profiles = await get_player_summaries([steamid])
+                if profiles:
+                    p = profiles[0]
+                    results.append({
+                        "steamid": p.get("steamid"),
+                        "personaname": p.get("personaname"),
+                        "avatar": p.get("avatar"),
+                        "avatarfull": p.get("avatarfull"),
+                        "platform": "steam",
+                        "matched_by": "friend_code"
+                    })
+    
+    # If no results yet, do wider search
+    if not results:
+        # Search Steam vanity URL (exact match)
         try:
             url = f"https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key={STEAM_API_KEY}&vanityurl={query}"
             response = await http_client.get(url)
@@ -1173,30 +1217,64 @@ async def search_users(query: str, token_data: dict = Depends(get_current_user))
             except Exception as e:
                 logger.error(f"Error searching Xbox: {e}")
         
-        # Search in our database for users we've seen before
+        # Search in our database for users we've seen before (wider partial match)
         try:
+            # Use more flexible regex for partial matching
             db_users = await db.users.find({
                 "$or": [
-                    {"personaname": {"$regex": query, "$options": "i"}},
-                    {"gamertag": {"$regex": query, "$options": "i"}}
+                    {"personaname": {"$regex": f".*{query}.*", "$options": "i"}},
+                    {"gamertag": {"$regex": f".*{query}.*", "$options": "i"}},
+                    {"steamid": {"$regex": f".*{query}.*", "$options": "i"}},
+                    {"discord_username": {"$regex": f".*{query}.*", "$options": "i"}}
                 ]
-            }, {"_id": 0, "xbox_api_key": 0}).limit(10).to_list(10)
+            }, {"_id": 0, "xbox_api_key": 0, "discord_access_token": 0, "discord_refresh_token": 0}).limit(20).to_list(20)
             
             for user in db_users:
                 # Don't add duplicates
                 existing_ids = {r.get("steamid") or r.get("xuid") for r in results}
                 user_id = user.get("steamid") or user.get("xuid")
-                if user_id not in existing_ids:
+                if user_id and user_id not in existing_ids:
                     results.append({
                         "steamid": user.get("steamid"),
                         "xuid": user.get("xuid"),
                         "personaname": user.get("personaname") or user.get("gamertag"),
                         "avatar": user.get("avatar"),
                         "avatarfull": user.get("avatarfull"),
-                        "platform": user.get("platform", "steam")
+                        "platform": user.get("platform", "steam"),
+                        "discord_username": user.get("discord_username")
                     })
         except Exception as e:
             logger.error(f"Error searching database: {e}")
+    
+    # Also get current user's friends for partial name matching
+    if not results and len(query) >= 3:
+        try:
+            user_id = token_data["user_id"]
+            platform = token_data["platform"]
+            
+            if platform == "steam":
+                friends = await get_friend_list(user_id)
+                if friends:
+                    friend_ids = [f["steamid"] for f in friends]
+                    # Get friend profiles in batches
+                    for i in range(0, len(friend_ids), 100):
+                        batch = friend_ids[i:i+100]
+                        summaries = await get_player_summaries(batch)
+                        for p in summaries:
+                            # Check if query matches friend's name (case insensitive, partial)
+                            if query.lower() in p.get("personaname", "").lower():
+                                existing_ids = {r.get("steamid") for r in results}
+                                if p.get("steamid") not in existing_ids:
+                                    results.append({
+                                        "steamid": p.get("steamid"),
+                                        "personaname": p.get("personaname"),
+                                        "avatar": p.get("avatar"),
+                                        "avatarfull": p.get("avatarfull"),
+                                        "platform": "steam",
+                                        "is_friend": True
+                                    })
+        except Exception as e:
+            logger.error(f"Error searching friends: {e}")
     
     return {"results": results}
 
