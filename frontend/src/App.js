@@ -12,6 +12,8 @@ import Friends from "./pages/Friends";
 import Compare from "./pages/Compare";
 import Achievements from "./pages/Achievements";
 import CrossplayPage from "./pages/CrossplayPage";
+import Suggestions from "./pages/Suggestions";
+import ShareProfile from "./pages/ShareProfile";
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
