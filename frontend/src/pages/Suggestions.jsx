@@ -219,7 +219,9 @@ const Suggestions = () => {
         {activeTab === 'buy' && (
           <WindowCard title="🛒 MULTIPLAYER GAMES ON SALE YOUR FRIENDS HAVE" variant="teal">
             <p className="font-vt text-sm text-gray-600 mb-4">{gamesToBuyMessage}</p>
-            {gamesToBuy.length > 0 ? (
+            {loadingBuy ? (
+              <LoadingSpinner />
+            ) : gamesToBuy.length > 0 ? (
               <div className="space-y-3">
                 {gamesToBuy.map((game) => (
                   <div 
