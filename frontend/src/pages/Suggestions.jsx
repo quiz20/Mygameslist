@@ -13,42 +13,64 @@ const Suggestions = () => {
   const [similarPlayers, setSimilarPlayers] = useState([]);
   const [gamesToBuy, setGamesToBuy] = useState([]);
   const [gamesToBuyMessage, setGamesToBuyMessage] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loadingUnplayed, setLoadingUnplayed] = useState(true);
+  const [loadingSimilar, setLoadingSimilar] = useState(true);
+  const [loadingBuy, setLoadingBuy] = useState(true);
   const [activeTab, setActiveTab] = useState('unplayed');
 
   useEffect(() => {
-    fetchSuggestions();
+    // Load each section independently for faster initial render
+    fetchUnplayedGames();
+    fetchSimilarPlayers();
+    fetchGamesToBuy();
   }, []);
 
-  const fetchSuggestions = async () => {
+  const fetchUnplayedGames = async () => {
     try {
-      const headers = { 'Authorization': `Bearer ${token}` };
-      
-      const [unplayedRes, playersRes, buyRes] = await Promise.all([
-        fetch(`${API}/suggestions/unplayed-games`, { headers }),
-        fetch(`${API}/suggestions/similar-players`, { headers }),
-        fetch(`${API}/suggestions/games-to-buy`, { headers })
-      ]);
-
-      if (unplayedRes.ok) {
-        const data = await unplayedRes.json();
+      const response = await fetch(`${API}/suggestions/unplayed-games`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
         setUnplayedGames(data.games || []);
       }
-      
-      if (playersRes.ok) {
-        const data = await playersRes.json();
+    } catch (error) {
+      console.error('Error fetching unplayed games:', error);
+    } finally {
+      setLoadingUnplayed(false);
+    }
+  };
+
+  const fetchSimilarPlayers = async () => {
+    try {
+      const response = await fetch(`${API}/suggestions/similar-players`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
         setSimilarPlayers(data.players || []);
       }
+    } catch (error) {
+      console.error('Error fetching similar players:', error);
+    } finally {
+      setLoadingSimilar(false);
+    }
+  };
 
-      if (buyRes.ok) {
-        const data = await buyRes.json();
+  const fetchGamesToBuy = async () => {
+    try {
+      const response = await fetch(`${API}/suggestions/games-to-buy`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
         setGamesToBuy(data.games || []);
         setGamesToBuyMessage(data.message || '');
       }
     } catch (error) {
-      console.error('Error fetching suggestions:', error);
+      console.error('Error fetching games to buy:', error);
     } finally {
-      setLoading(false);
+      setLoadingBuy(false);
     }
   };
 
