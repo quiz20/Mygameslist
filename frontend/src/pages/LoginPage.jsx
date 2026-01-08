@@ -4,7 +4,7 @@ import { WindowCard, RetroButton, MarqueeBanner } from '../components/RetroUI';
 import { useSoundEffects } from '../hooks/useSoundEffects';
 
 const LoginPage = () => {
-  const { login, loginXbox } = useAuth();
+  const { login, loginXbox, loginDiscord } = useAuth();
   const { playClick, playStartup } = useSoundEffects();
 
   // Play Windows 95 startup sound when page loads
@@ -26,11 +26,16 @@ const LoginPage = () => {
     loginXbox();
   };
 
+  const handleDiscordLogin = () => {
+    playClick();
+    loginDiscord();
+  };
+
   return (
     <div className="min-h-screen bg-retro-black flex flex-col">
       {/* Marquee */}
       <MarqueeBanner>
-        ★★★ WELCOME TO MYGAMESLIST ★★★ THE ULTIMATE GAME LIBRARY TRACKER ★★★ STEAM + XBOX SUPPORT ★★★ COMPARE YOUR GAMES WITH FRIENDS ★★★ TRACK YOUR ACHIEVEMENTS ★★★
+        ★★★ WELCOME TO MYGAMESLIST ★★★ THE ULTIMATE GAME LIBRARY TRACKER ★★★ STEAM + XBOX + DISCORD SUPPORT ★★★ COMPARE YOUR GAMES WITH FRIENDS ★★★ TRACK YOUR ACHIEVEMENTS ★★★
       </MarqueeBanner>
 
       {/* Main Content */}
@@ -51,7 +56,7 @@ const LoginPage = () => {
                   className="w-40 h-40 mx-auto mb-4 object-contain"
                 />
                 <p className="font-courier text-sm text-gray-800">
-                  Connect your Steam or Xbox account to view your games,
+                  Connect your Steam, Xbox, or Discord account to view your games,
                   track playtime, compare with friends, and more!
                 </p>
               </div>
@@ -63,7 +68,7 @@ const LoginPage = () => {
                 <div className="mb-2">▶ Compare games with friends</div>
                 <div className="mb-2">▶ Achievement tracking</div>
                 <div className="mb-2">▶ Find crossplay games</div>
-                <div>▶ Steam + Xbox support</div>
+                <div>▶ Steam + Xbox + Discord support</div>
               </div>
 
               {/* Login Buttons */}
@@ -85,11 +90,20 @@ const LoginPage = () => {
                 >
                   🎮 LOGIN WITH XBOX
                 </RetroButton>
+
+                <RetroButton 
+                  onClick={handleDiscordLogin} 
+                  variant="discord"
+                  className="w-full text-xl py-3"
+                  data-testid="discord-login-btn"
+                >
+                  💬 LOGIN WITH DISCORD
+                </RetroButton>
               </div>
 
               {/* Footer */}
               <div className="mt-6 font-vt text-sm text-gray-600">
-                <p>Powered by Steam & Xbox APIs</p>
+                <p>Powered by Steam, Xbox & Discord APIs</p>
                 <p className="animate-blink inline-block">▌</p>
               </div>
             </div>

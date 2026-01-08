@@ -5,41 +5,75 @@ import { WindowCard } from '../components/RetroUI';
 
 const AuthCallback = () => {
   const [searchParams] = useSearchParams();
-  const { handleCallback } = useAuth();
+  const { handleCallback, handleDiscordLink } = useAuth();
   const navigate = useNavigate();
-  const [status, setStatus] = useState('Validating Steam login...');
+  const [status, setStatus] = useState('Processing login...');
   const [error, setError] = useState(null);
 
   useEffect(() => {
     const processCallback = async () => {
-      setStatus('Connecting to Steam servers...');
+      // Check if this is a Discord callback
+      const discordToken = searchParams.get('token');
+      const platform = searchParams.get('platform');
+      const code = searchParams.get('code');
       
-      // Check if we have OpenID params
-      const claimedId = searchParams.get('openid.claimed_id');
-      if (!claimedId) {
-        setError('Invalid Steam response. Please try again.');
-        setTimeout(() => navigate('/'), 3000);
+      if (platform === 'discord' && discordToken) {
+        setStatus('Discord authentication successful!');
+        // Token is already in URL, handleCallback will process it
+        const success = await handleCallback(searchParams.toString());
+        if (success) {
+          setStatus('Login successful! Redirecting...');
+          setTimeout(() => navigate('/dashboard'), 1000);
+        } else {
+          setError('Discord authentication failed. Please try again.');
+          setTimeout(() => navigate('/'), 3000);
+        }
         return;
       }
 
-      setStatus('Authenticating user...');
-      const success = await handleCallback(searchParams.toString());
-      
-      if (success) {
-        setStatus('Login successful! Redirecting...');
-        setTimeout(() => navigate('/dashboard'), 1000);
-      } else {
-        setError('Authentication failed. Please try again.');
-        setTimeout(() => navigate('/'), 3000);
+      // Check if this is a Discord link action
+      const discordAction = localStorage.getItem('discord_action');
+      if (discordAction === 'link' && code) {
+        setStatus('Linking Discord account...');
+        localStorage.removeItem('discord_action');
+        const success = await handleDiscordLink(code);
+        if (success) {
+          setStatus('Discord linked successfully! Redirecting...');
+          setTimeout(() => navigate('/dashboard'), 1000);
+        } else {
+          setError('Failed to link Discord. Please try again.');
+          setTimeout(() => navigate('/dashboard'), 3000);
+        }
+        return;
       }
+
+      // Steam OpenID callback
+      const claimedId = searchParams.get('openid.claimed_id');
+      if (claimedId) {
+        setStatus('Connecting to Steam servers...');
+        const success = await handleCallback(searchParams.toString());
+        
+        if (success) {
+          setStatus('Login successful! Redirecting...');
+          setTimeout(() => navigate('/dashboard'), 1000);
+        } else {
+          setError('Steam authentication failed. Please try again.');
+          setTimeout(() => navigate('/'), 3000);
+        }
+        return;
+      }
+
+      // No valid callback params
+      setError('Invalid callback. Please try again.');
+      setTimeout(() => navigate('/'), 3000);
     };
 
     processCallback();
-  }, [searchParams, handleCallback, navigate]);
+  }, [searchParams, handleCallback, handleDiscordLink, navigate]);
 
   return (
     <div className="min-h-screen bg-retro-black flex items-center justify-center p-8">
-      <WindowCard title="STEAM AUTH.EXE" variant="yellow">
+      <WindowCard title="AUTH.EXE" variant="yellow">
         <div className="text-center p-8">
           <div className="font-pixel text-lg text-retro-black mb-6">
             {error ? 'ERROR' : 'AUTHENTICATING'}
@@ -61,7 +95,7 @@ const AuthCallback = () => {
                 ⚠️ {error}
               </div>
               <p className="font-vt text-lg text-gray-700">
-                Redirecting to login page...
+                Redirecting...
               </p>
             </>
           )}

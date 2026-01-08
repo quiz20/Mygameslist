@@ -9,7 +9,8 @@ export const RetroButton = ({ children, onClick, disabled, variant = 'default', 
     primary: "bg-retro-yellow text-black border-t-2 border-l-2 border-yellow-300 border-b-2 border-r-2 border-b-yellow-700 border-r-yellow-700 active:border-t-yellow-700 active:border-l-yellow-700 active:border-b-yellow-300 active:border-r-yellow-300",
     danger: "bg-red-500 text-white border-t-2 border-l-2 border-red-300 border-b-2 border-r-2 border-b-red-700 border-r-red-700",
     steam: "bg-blue-900 text-white border-t-2 border-l-2 border-blue-700 border-b-2 border-r-2 border-b-blue-950 border-r-blue-950 hover:bg-blue-800",
-    xbox: "bg-green-600 text-white border-t-2 border-l-2 border-green-400 border-b-2 border-r-2 border-b-green-800 border-r-green-800 hover:bg-green-500"
+    xbox: "bg-green-600 text-white border-t-2 border-l-2 border-green-400 border-b-2 border-r-2 border-b-green-800 border-r-green-800 hover:bg-green-500",
+    discord: "bg-indigo-600 text-white border-t-2 border-l-2 border-indigo-400 border-b-2 border-r-2 border-b-indigo-800 border-r-indigo-800 hover:bg-indigo-500"
   };
 
   return (
@@ -29,7 +30,8 @@ export const WindowCard = ({ title, children, onClose, variant = 'default', clas
   const titleBarVariants = {
     default: "bg-gradient-to-r from-blue-800 to-blue-400 text-white",
     yellow: "bg-gradient-to-r from-retro-black to-retro-yellow text-black",
-    teal: "bg-gradient-to-r from-win-teal to-teal-400 text-white"
+    teal: "bg-gradient-to-r from-win-teal to-teal-400 text-white",
+    discord: "bg-gradient-to-r from-indigo-800 to-indigo-400 text-white"
   };
 
   return (
