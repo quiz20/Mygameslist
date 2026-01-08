@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { WindowCard, RetroButton, MarqueeBanner } from '../components/RetroUI';
+import { useSoundEffects } from '../hooks/useSoundEffects';
 
 const LoginPage = () => {
   const { login, loginXbox } = useAuth();
