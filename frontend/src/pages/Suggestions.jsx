@@ -11,6 +11,8 @@ const Suggestions = () => {
   const { token } = useAuth();
   const [unplayedGames, setUnplayedGames] = useState([]);
   const [similarPlayers, setSimilarPlayers] = useState([]);
+  const [gamesToBuy, setGamesToBuy] = useState([]);
+  const [gamesToBuyMessage, setGamesToBuyMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('unplayed');
 
@@ -22,9 +24,10 @@ const Suggestions = () => {
     try {
       const headers = { 'Authorization': `Bearer ${token}` };
       
-      const [unplayedRes, playersRes] = await Promise.all([
+      const [unplayedRes, playersRes, buyRes] = await Promise.all([
         fetch(`${API}/suggestions/unplayed-games`, { headers }),
-        fetch(`${API}/suggestions/similar-players`, { headers })
+        fetch(`${API}/suggestions/similar-players`, { headers }),
+        fetch(`${API}/suggestions/games-to-buy`, { headers })
       ]);
 
       if (unplayedRes.ok) {
@@ -35,6 +38,12 @@ const Suggestions = () => {
       if (playersRes.ok) {
         const data = await playersRes.json();
         setSimilarPlayers(data.players || []);
+      }
+
+      if (buyRes.ok) {
+        const data = await buyRes.json();
+        setGamesToBuy(data.games || []);
+        setGamesToBuyMessage(data.message || '');
       }
     } catch (error) {
       console.error('Error fetching suggestions:', error);
@@ -75,7 +84,7 @@ const Suggestions = () => {
         </WindowCard>
 
         {/* Tab Navigation */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <RetroButton
             variant={activeTab === 'unplayed' ? 'primary' : 'default'}
             onClick={() => setActiveTab('unplayed')}
@@ -87,6 +96,12 @@ const Suggestions = () => {
             onClick={() => setActiveTab('similar')}
           >
             👥 SIMILAR PLAYERS
+          </RetroButton>
+          <RetroButton
+            variant={activeTab === 'buy' ? 'primary' : 'default'}
+            onClick={() => setActiveTab('buy')}
+          >
+            🛒 GAMES TO BUY
           </RetroButton>
         </div>
 
@@ -182,11 +197,75 @@ const Suggestions = () => {
           </WindowCard>
         )}
 
+        {/* Games to Buy Tab */}
+        {activeTab === 'buy' && (
+          <WindowCard title="🛒 MULTIPLAYER GAMES ON SALE YOUR FRIENDS HAVE" variant="teal">
+            <p className="font-vt text-sm text-gray-600 mb-4">{gamesToBuyMessage}</p>
+            {gamesToBuy.length > 0 ? (
+              <div className="space-y-3">
+                {gamesToBuy.map((game) => (
+                  <div 
+                    key={game.appid}
+                    className="flex items-center gap-4 bg-green-50 p-3 border-2 border-green-500 hover:bg-green-100 transition-none"
+                  >
+                    <img 
+                      src={game.image} 
+                      alt={game.name}
+                      className="w-32 h-16 object-cover border border-black"
+                      onError={(e) => {
+                        e.target.src = 'https://via.placeholder.com/460x215/C0C0C0/000000?text=No+Image';
+                      }}
+                    />
+                    <div className="flex-1">
+                      <div className="font-vt text-xl text-black flex items-center gap-2">
+                        {game.name}
+                        {game.is_multiplayer && (
+                          <span className="text-xs bg-blue-500 text-white px-1 font-pixel">MULTIPLAYER</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-1">
+                        {game.is_free ? (
+                          <span className="font-pixel text-lg text-green-600">FREE!</span>
+                        ) : (
+                          <>
+                            <span className="bg-red-500 text-white text-xs px-2 py-1 font-pixel animate-pulse">
+                              -{game.discount_percent}%
+                            </span>
+                            <span className="font-courier text-sm text-gray-500 line-through">
+                              {game.original_price}
+                            </span>
+                            <span className="font-vt text-lg text-green-700">
+                              {game.final_price}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <div className="font-vt text-sm text-blue-700 mt-1">
+                        👥 {game.friend_count} friend{game.friend_count > 1 ? 's' : ''} own this: {game.friends_who_own?.join(', ')}
+                      </div>
+                    </div>
+                    <a href={game.store_url} target="_blank" rel="noopener noreferrer">
+                      <RetroButton variant="primary" className="text-sm">
+                        BUY NOW
+                      </RetroButton>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="font-vt text-xl text-gray-600 text-center p-8">
+                No matching games found right now. Check back during Steam sales!
+              </div>
+            )}
+          </WindowCard>
+        )}
+
         {/* Tips */}
         <WindowCard title="TIPS" variant="default">
           <div className="bg-retro-black text-retro-yellow p-4 font-vt text-lg">
             <p className="mb-2">💡 Games to Revisit: Games you own but haven't played recently</p>
-            <p>💡 Similar Players: Friends with similar playtime in your favorite games</p>
+            <p className="mb-2">💡 Similar Players: Friends with similar playtime in your favorite games</p>
+            <p>💡 Games to Buy: Multiplayer games your friends have that are on sale - perfect for co-op!</p>
           </div>
         </WindowCard>
       </div>
