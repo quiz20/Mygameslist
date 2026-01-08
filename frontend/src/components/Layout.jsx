@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { RetroButton, MarqueeBanner } from './RetroUI';
 import DonationSection from './DonationSection';
+import { useSoundEffects, useTabFocus } from '../hooks/useSoundEffects';
 
 const Layout = ({ children }) => {
   const { user, platform, logout } = useAuth();
