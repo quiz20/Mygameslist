@@ -6,26 +6,41 @@ import Layout from '../components/Layout';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Preset backgrounds
-const PRESET_BACKGROUNDS = [
+// Simplified preset backgrounds (removed Retro Grid, Starfield, Matrix, Vaporwave)
+const PRESET_PROFILE_BACKGROUNDS = [
   { name: 'None', url: '', color: '' },
-  { name: 'Retro Grid', url: 'https://i.imgur.com/3KxQCvK.png', color: '#000' },
-  { name: 'Starfield', url: 'https://i.imgur.com/YqKQYqN.gif', color: '#000' },
-  { name: 'Matrix', url: 'https://i.imgur.com/OjQKvNy.gif', color: '#000' },
-  { name: 'Vaporwave', url: 'https://i.imgur.com/8QXZQ1c.gif', color: '#ff71ce' },
-  { name: 'Windows 95', url: '', color: '#008080' },
+  { name: 'Windows 95 Teal', url: '', color: '#008080' },
   { name: 'Dark Mode', url: '', color: '#1a1a2e' },
   { name: 'Purple Haze', url: '', color: '#4a0e4e' },
+  { name: 'Midnight Blue', url: '', color: '#191970' },
+  { name: 'Forest Green', url: '', color: '#228B22' },
+  { name: 'Crimson', url: '', color: '#DC143C' },
+  { name: 'Gold', url: '', color: '#FFD700' },
+];
+
+// Site background presets
+const PRESET_SITE_BACKGROUNDS = [
+  { name: 'Default Black', color: '#000000' },
+  { name: 'Dark Grey', color: '#1a1a1a' },
+  { name: 'Navy', color: '#0a0a2e' },
+  { name: 'Dark Green', color: '#0a1a0a' },
+  { name: 'Dark Purple', color: '#1a0a2e' },
+  { name: 'Charcoal', color: '#36454F' },
 ];
 
 const Settings = () => {
   const { token } = useAuth();
+  // Profile background settings
   const [backgroundUrl, setBackgroundUrl] = useState('');
   const [backgroundColor, setBackgroundColor] = useState('');
   const [backgroundStyle, setBackgroundStyle] = useState('cover');
+  // Site background settings
+  const [siteBackgroundColor, setSiteBackgroundColor] = useState('#000000');
+  
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState('profile');
 
   useEffect(() => {
     fetchBackground();
@@ -38,16 +53,10 @@ const Settings = () => {
       });
       if (response.ok) {
         const data = await response.json();
-        // Handle both response formats
-        if (data.background) {
-          setBackgroundUrl(data.background.url || '');
-          setBackgroundColor(data.background.color || '');
-          setBackgroundStyle(data.background.style || 'cover');
-        } else {
-          setBackgroundUrl(data.background_url || '');
-          setBackgroundColor(data.background_color || '');
-          setBackgroundStyle(data.background_style || 'cover');
-        }
+        setBackgroundUrl(data.background_url || '');
+        setBackgroundColor(data.background_color || '');
+        setBackgroundStyle(data.background_style || 'cover');
+        setSiteBackgroundColor(data.site_background_color || '#000000');
       }
     } catch (error) {
       console.error('Error fetching background:', error);
@@ -69,11 +78,14 @@ const Settings = () => {
         body: JSON.stringify({
           background_url: backgroundUrl,
           background_color: backgroundColor,
-          background_style: backgroundStyle
+          background_style: backgroundStyle,
+          site_background_color: siteBackgroundColor
         })
       });
       if (response.ok) {
         setSaved(true);
+        // Apply site background immediately
+        document.documentElement.style.setProperty('--site-bg-color', siteBackgroundColor);
         setTimeout(() => setSaved(false), 3000);
       }
     } catch (error) {
@@ -83,14 +95,18 @@ const Settings = () => {
     }
   };
 
-  const applyPreset = (preset) => {
+  const applyProfilePreset = (preset) => {
     setBackgroundUrl(preset.url);
     setBackgroundColor(preset.color);
   };
 
+  const applySitePreset = (preset) => {
+    setSiteBackgroundColor(preset.color);
+  };
+
   if (loading) {
     return (
-      <Layout>
+      <Layout siteBackground={siteBackgroundColor}>
         <div className="flex items-center justify-center h-64">
           <WindowCard title="LOADING.EXE">
             <div className="font-vt text-xl text-center p-8">
@@ -104,119 +120,232 @@ const Settings = () => {
   }
 
   return (
-    <Layout>
+    <Layout siteBackground={siteBackgroundColor}>
       <div className="space-y-6" data-testid="settings-page">
         {/* Header */}
         <WindowCard title="SETTINGS.EXE" variant="yellow">
           <p className="font-vt text-lg text-black">
-            Customize your profile! 🎨
+            Customize your profile and site appearance! 🎨
           </p>
         </WindowCard>
 
-        {/* Background Preview */}
-        <WindowCard title="BACKGROUND PREVIEW" variant="teal">
-          <div 
-            className="w-full h-48 border-4 border-win-border-dark relative overflow-hidden"
-            style={{
-              backgroundColor: backgroundColor || '#c0c0c0',
-              backgroundImage: backgroundUrl ? `url(${backgroundUrl})` : 'none',
-              backgroundSize: backgroundStyle,
-              backgroundPosition: 'center',
-              backgroundRepeat: backgroundStyle === 'tile' ? 'repeat' : 'no-repeat'
-            }}
+        {/* Section Tabs */}
+        <div className="flex gap-2">
+          <RetroButton
+            variant={activeSection === 'profile' ? 'primary' : 'default'}
+            onClick={() => setActiveSection('profile')}
           >
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="bg-win-grey bg-opacity-90 p-4 border-2 border-win-border-dark">
-                <span className="font-vt text-lg text-black">Preview Area</span>
-              </div>
-            </div>
-          </div>
-        </WindowCard>
+            👤 PROFILE BACKGROUND
+          </RetroButton>
+          <RetroButton
+            variant={activeSection === 'site' ? 'primary' : 'default'}
+            onClick={() => setActiveSection('site')}
+          >
+            🖥️ SITE BACKGROUND
+          </RetroButton>
+        </div>
 
-        {/* Preset Backgrounds */}
-        <WindowCard title="PRESET BACKGROUNDS" variant="default">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {PRESET_BACKGROUNDS.map((preset, index) => (
-              <button
-                key={index}
-                onClick={() => applyPreset(preset)}
-                className={`p-2 border-2 border-win-border-dark hover:border-retro-yellow transition-none ${
-                  backgroundUrl === preset.url && backgroundColor === preset.color 
-                    ? 'border-retro-yellow bg-retro-yellow' 
-                    : 'bg-white'
-                }`}
+        {/* Profile Background Section */}
+        {activeSection === 'profile' && (
+          <>
+            {/* Profile Background Preview */}
+            <WindowCard title="PROFILE BACKGROUND PREVIEW" variant="teal">
+              <div 
+                className="w-full h-48 border-4 border-win-border-dark relative overflow-hidden"
+                style={{
+                  backgroundColor: backgroundColor || '#c0c0c0',
+                  backgroundImage: backgroundUrl ? `url(${backgroundUrl})` : 'none',
+                  backgroundSize: backgroundStyle === 'tile' ? 'auto' : backgroundStyle,
+                  backgroundPosition: 'center',
+                  backgroundRepeat: backgroundStyle === 'tile' ? 'repeat' : 'no-repeat'
+                }}
               >
-                <div 
-                  className="w-full h-16 border border-black mb-2"
-                  style={{
-                    backgroundColor: preset.color || '#c0c0c0',
-                    backgroundImage: preset.url ? `url(${preset.url})` : 'none',
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center'
-                  }}
-                />
-                <span className="font-vt text-sm text-black">{preset.name}</span>
-              </button>
-            ))}
-          </div>
-        </WindowCard>
-
-        {/* Custom Background */}
-        <WindowCard title="CUSTOM BACKGROUND" variant="default">
-          <div className="space-y-4">
-            <div>
-              <label className="font-vt text-lg text-black block mb-2">
-                Image URL (optional):
-              </label>
-              <RetroInput
-                type="url"
-                value={backgroundUrl}
-                onChange={(e) => setBackgroundUrl(e.target.value)}
-                placeholder="https://example.com/image.jpg"
-                className="w-full"
-              />
-            </div>
-            
-            <div>
-              <label className="font-vt text-lg text-black block mb-2">
-                Background Color:
-              </label>
-              <div className="flex gap-3 items-center">
-                <input
-                  type="color"
-                  value={backgroundColor || '#c0c0c0'}
-                  onChange={(e) => setBackgroundColor(e.target.value)}
-                  className="w-12 h-12 border-2 border-win-border-dark cursor-pointer"
-                />
-                <RetroInput
-                  type="text"
-                  value={backgroundColor}
-                  onChange={(e) => setBackgroundColor(e.target.value)}
-                  placeholder="#000000"
-                  className="w-32"
-                />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="bg-white bg-opacity-90 p-4 border-2 border-win-border-dark rounded">
+                    <span className="font-vt text-lg text-black">Profile Card Preview</span>
+                  </div>
+                </div>
               </div>
-            </div>
+            </WindowCard>
 
-            <div>
-              <label className="font-vt text-lg text-black block mb-2">
-                Background Style:
-              </label>
-              <div className="flex gap-2">
-                {['cover', 'contain', 'tile'].map((style) => (
-                  <RetroButton
-                    key={style}
-                    variant={backgroundStyle === style ? 'primary' : 'default'}
-                    onClick={() => setBackgroundStyle(style)}
-                    className="text-sm"
+            {/* Preset Colors */}
+            <WindowCard title="PRESET COLORS" variant="default">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {PRESET_PROFILE_BACKGROUNDS.map((preset, index) => (
+                  <button
+                    key={index}
+                    onClick={() => applyProfilePreset(preset)}
+                    className={`p-2 border-2 border-win-border-dark hover:border-retro-yellow transition-none ${
+                      backgroundColor === preset.color && !backgroundUrl
+                        ? 'border-retro-yellow bg-retro-yellow' 
+                        : 'bg-white'
+                    }`}
                   >
-                    {style.toUpperCase()}
-                  </RetroButton>
+                    <div 
+                      className="w-full h-12 border border-black mb-2"
+                      style={{
+                        backgroundColor: preset.color || '#c0c0c0'
+                      }}
+                    />
+                    <span className="font-vt text-sm text-black">{preset.name}</span>
+                  </button>
                 ))}
               </div>
-            </div>
-          </div>
-        </WindowCard>
+            </WindowCard>
+
+            {/* Color Wheel */}
+            <WindowCard title="🎨 CUSTOM COLOR PICKER" variant="default">
+              <div className="space-y-4">
+                <div className="flex flex-col md:flex-row gap-6 items-start">
+                  {/* Large Color Wheel */}
+                  <div className="flex flex-col items-center">
+                    <label className="font-vt text-lg text-black mb-2">Pick a Color:</label>
+                    <input
+                      type="color"
+                      value={backgroundColor || '#c0c0c0'}
+                      onChange={(e) => {
+                        setBackgroundColor(e.target.value);
+                        setBackgroundUrl(''); // Clear URL when picking color
+                      }}
+                      className="w-32 h-32 border-4 border-win-border-dark cursor-pointer"
+                      style={{ padding: 0 }}
+                    />
+                  </div>
+                  
+                  {/* Color Code Input */}
+                  <div className="flex-1">
+                    <label className="font-vt text-lg text-black block mb-2">
+                      Or enter hex code:
+                    </label>
+                    <RetroInput
+                      type="text"
+                      value={backgroundColor}
+                      onChange={(e) => setBackgroundColor(e.target.value)}
+                      placeholder="#008080"
+                      className="w-full max-w-xs"
+                    />
+                    <p className="font-courier text-sm text-gray-600 mt-2">
+                      Current: {backgroundColor || 'None'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Image URL (optional) */}
+                <div>
+                  <label className="font-vt text-lg text-black block mb-2">
+                    Custom Image URL (optional):
+                  </label>
+                  <RetroInput
+                    type="url"
+                    value={backgroundUrl}
+                    onChange={(e) => setBackgroundUrl(e.target.value)}
+                    placeholder="https://example.com/image.jpg"
+                    className="w-full"
+                  />
+                </div>
+
+                {backgroundUrl && (
+                  <div>
+                    <label className="font-vt text-lg text-black block mb-2">
+                      Image Style:
+                    </label>
+                    <div className="flex gap-2">
+                      {['cover', 'contain', 'tile'].map((style) => (
+                        <RetroButton
+                          key={style}
+                          variant={backgroundStyle === style ? 'primary' : 'default'}
+                          onClick={() => setBackgroundStyle(style)}
+                          className="text-sm"
+                        >
+                          {style.toUpperCase()}
+                        </RetroButton>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </WindowCard>
+          </>
+        )}
+
+        {/* Site Background Section */}
+        {activeSection === 'site' && (
+          <>
+            {/* Site Background Preview */}
+            <WindowCard title="SITE BACKGROUND PREVIEW" variant="teal">
+              <div 
+                className="w-full h-48 border-4 border-win-border-dark relative overflow-hidden"
+                style={{ backgroundColor: siteBackgroundColor }}
+              >
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="bg-win-grey p-4 border-2 border-win-border-dark shadow-retro">
+                    <span className="font-vt text-lg text-black">This is how the site background will look</span>
+                  </div>
+                </div>
+              </div>
+              <p className="font-vt text-sm text-gray-600 mt-2">
+                This changes the dark area behind all the windows on the site.
+              </p>
+            </WindowCard>
+
+            {/* Preset Site Colors */}
+            <WindowCard title="PRESET SITE COLORS" variant="default">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {PRESET_SITE_BACKGROUNDS.map((preset, index) => (
+                  <button
+                    key={index}
+                    onClick={() => applySitePreset(preset)}
+                    className={`p-2 border-2 border-win-border-dark hover:border-retro-yellow transition-none ${
+                      siteBackgroundColor === preset.color 
+                        ? 'border-retro-yellow bg-retro-yellow' 
+                        : 'bg-white'
+                    }`}
+                  >
+                    <div 
+                      className="w-full h-16 border border-black mb-2"
+                      style={{ backgroundColor: preset.color }}
+                    />
+                    <span className="font-vt text-sm text-black">{preset.name}</span>
+                  </button>
+                ))}
+              </div>
+            </WindowCard>
+
+            {/* Site Color Wheel */}
+            <WindowCard title="🎨 CUSTOM SITE COLOR" variant="default">
+              <div className="flex flex-col md:flex-row gap-6 items-start">
+                {/* Large Color Wheel */}
+                <div className="flex flex-col items-center">
+                  <label className="font-vt text-lg text-black mb-2">Pick Site Color:</label>
+                  <input
+                    type="color"
+                    value={siteBackgroundColor}
+                    onChange={(e) => setSiteBackgroundColor(e.target.value)}
+                    className="w-32 h-32 border-4 border-win-border-dark cursor-pointer"
+                    style={{ padding: 0 }}
+                  />
+                </div>
+                
+                {/* Color Code Input */}
+                <div className="flex-1">
+                  <label className="font-vt text-lg text-black block mb-2">
+                    Or enter hex code:
+                  </label>
+                  <RetroInput
+                    type="text"
+                    value={siteBackgroundColor}
+                    onChange={(e) => setSiteBackgroundColor(e.target.value)}
+                    placeholder="#000000"
+                    className="w-full max-w-xs"
+                  />
+                  <p className="font-courier text-sm text-gray-600 mt-2">
+                    Current: {siteBackgroundColor}
+                  </p>
+                </div>
+              </div>
+            </WindowCard>
+          </>
+        )}
 
         {/* Save Button */}
         <div className="flex gap-4 items-center">
@@ -226,7 +355,7 @@ const Settings = () => {
             disabled={saving}
             className="text-xl px-8"
           >
-            {saving ? 'SAVING...' : '💾 SAVE SETTINGS'}
+            {saving ? 'SAVING...' : '💾 SAVE ALL SETTINGS'}
           </RetroButton>
           {saved && (
             <span className="font-vt text-lg text-green-600">
@@ -238,9 +367,9 @@ const Settings = () => {
         {/* Tips */}
         <WindowCard title="TIPS" variant="default">
           <div className="bg-retro-black text-retro-yellow p-4 font-vt text-lg">
-            <p className="mb-2">💡 Use direct image URLs (ending in .jpg, .png, .gif)</p>
-            <p className="mb-2">💡 GIF backgrounds work for animated effects!</p>
-            <p>💡 Background color shows if image fails to load</p>
+            <p className="mb-2">💡 Profile Background: Shows around your profile card on the dashboard</p>
+            <p className="mb-2">💡 Site Background: Changes the dark area behind all windows</p>
+            <p>💡 Use the color wheel or enter any hex color code!</p>
           </div>
         </WindowCard>
       </div>
