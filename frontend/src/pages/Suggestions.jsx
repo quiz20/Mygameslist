@@ -80,20 +80,12 @@ const Suggestions = () => {
     return `${hours} hrs`;
   };
 
-  if (loading) {
-    return (
-      <Layout>
-        <div className="flex items-center justify-center h-64">
-          <WindowCard title="LOADING.EXE">
-            <div className="font-vt text-xl text-center p-8">
-              Analyzing your gaming habits...
-              <div className="animate-blink inline-block ml-2">▌</div>
-            </div>
-          </WindowCard>
-        </div>
-      </Layout>
-    );
-  }
+  // Small loading indicator component
+  const LoadingSpinner = () => (
+    <div className="font-vt text-lg text-gray-600 text-center p-4">
+      Loading...<span className="animate-blink">▌</span>
+    </div>
+  );
 
   return (
     <Layout>
@@ -111,26 +103,28 @@ const Suggestions = () => {
             variant={activeTab === 'unplayed' ? 'primary' : 'default'}
             onClick={() => setActiveTab('unplayed')}
           >
-            🎮 GAMES TO REVISIT
+            🎮 GAMES TO REVISIT {loadingUnplayed && '...'}
           </RetroButton>
           <RetroButton
             variant={activeTab === 'similar' ? 'primary' : 'default'}
             onClick={() => setActiveTab('similar')}
           >
-            👥 SIMILAR PLAYERS
+            👥 SIMILAR PLAYERS {loadingSimilar && '...'}
           </RetroButton>
           <RetroButton
             variant={activeTab === 'buy' ? 'primary' : 'default'}
             onClick={() => setActiveTab('buy')}
           >
-            🛒 GAMES TO BUY
+            🛒 GAMES TO BUY {loadingBuy && '...'}
           </RetroButton>
         </div>
 
         {/* Unplayed Games Tab */}
         {activeTab === 'unplayed' && (
           <WindowCard title="GAMES YOU HAVEN'T PLAYED LATELY" variant="teal">
-            {unplayedGames.length > 0 ? (
+            {loadingUnplayed ? (
+              <LoadingSpinner />
+            ) : unplayedGames.length > 0 ? (
               <div className="space-y-3">
                 {unplayedGames.map((game) => (
                   <div 
