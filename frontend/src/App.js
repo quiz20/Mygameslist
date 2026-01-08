@@ -110,6 +110,14 @@ function AppRoutes() {
           <CrossplayPage />
         </ProtectedRoute>
       } />
+      <Route path="/suggestions" element={
+        <ProtectedRoute>
+          <Suggestions />
+        </ProtectedRoute>
+      } />
+      
+      {/* Public shared profile route */}
+      <Route path="/share/:shareCode" element={<ShareProfile />} />
       
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />
