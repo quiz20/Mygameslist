@@ -12,11 +12,67 @@ const PlatformBadge = ({ platform }) => {
   if (platform === 'xbox') {
     return <span className="bg-green-600 text-white text-xs px-2 py-1 font-vt">XBOX</span>;
   }
+  if (platform === 'discord') {
+    return <span className="bg-indigo-600 text-white text-xs px-2 py-1 font-vt">DISCORD</span>;
+  }
   return <span className="bg-blue-600 text-white text-xs px-2 py-1 font-vt">STEAM</span>;
 };
 
+// Discord status component
+const DiscordStatusCard = ({ discordStatus, onLink, onUnlink }) => {
+  if (!discordStatus) return null;
+
+  if (discordStatus.connected) {
+    return (
+      <WindowCard title="DISCORD CONNECTION" variant="discord">
+        <div className="flex items-center gap-4">
+          <img 
+            src={discordStatus.discord_avatar} 
+            alt={discordStatus.discord_username}
+            className="w-12 h-12 rounded-full border-2 border-indigo-600"
+          />
+          <div className="flex-1">
+            <div className="font-vt text-lg text-black">{discordStatus.discord_username}</div>
+            <div className="font-courier text-sm text-gray-600">
+              {discordStatus.discord_guilds?.length || 0} servers
+            </div>
+          </div>
+          <RetroButton onClick={onUnlink} variant="danger" className="text-sm">
+            UNLINK
+          </RetroButton>
+        </div>
+        {discordStatus.discord_guilds?.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-win-border-dark">
+            <div className="font-vt text-sm text-gray-600 mb-2">SERVERS:</div>
+            <div className="flex flex-wrap gap-2">
+              {discordStatus.discord_guilds.slice(0, 5).map(guild => (
+                <span key={guild.id} className="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 font-vt">
+                  {guild.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </WindowCard>
+    );
+  }
+
+  return (
+    <WindowCard title="DISCORD CONNECTION" variant="discord">
+      <div className="text-center">
+        <div className="font-vt text-lg text-gray-600 mb-4">
+          Connect your Discord to share your gaming activity!
+        </div>
+        <RetroButton onClick={onLink} variant="discord">
+          💬 LINK DISCORD
+        </RetroButton>
+      </div>
+    </WindowCard>
+  );
+};
+
 const Dashboard = () => {
-  const { user, token } = useAuth();
+  const { user, token, discordStatus, linkDiscord, unlinkDiscord } = useAuth();
   const [stats, setStats] = useState(null);
   const [recentGames, setRecentGames] = useState([]);
   const [friends, setFriends] = useState([]);
