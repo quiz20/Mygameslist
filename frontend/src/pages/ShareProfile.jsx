@@ -166,7 +166,7 @@ const ShareProfile = () => {
             <p className="font-vt text-lg text-black mb-4">
               Want to share your own gaming profile? Create an account!
             </p>
-            <a href="/">
+            <a href="http://ninetiesgamehub.com">
               <RetroButton variant="primary" className="text-xl">
                 🎮 GET STARTED
               </RetroButton>
