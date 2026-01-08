@@ -1284,6 +1284,163 @@ async def search_users(query: str, token_data: dict = Depends(get_current_user))
 async def root():
     return {"message": "MyGamesList API - 90s Edition"}
 
+# ==================== Shareable Profile Routes ====================
+
+@api_router.get("/profile/share/{share_code}")
+async def get_shared_profile(share_code: str):
+    """Get a shared profile by share code (no auth required)"""
+    # Find user by share code
+    user = await db.users.find_one({"share_code": share_code}, {"_id": 0, "xbox_api_key": 0, "discord_access_token": 0, "discord_refresh_token": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    
+    platform = user.get("platform", "steam")
+    user_id = user.get("steamid") or user.get("xuid")
+    
+    # Get games for this user
+    if platform == "xbox" and user.get("xbox_api_key"):
+        titles = await xbox_get_title_history(user["xbox_api_key"])
+        games = [{"appid": t.get("titleId"), "name": t.get("name"), "playtime_forever": t.get("minutesPlayed", 0), "img_logo_url": t.get("displayImage", "")} for t in titles[:20]]
+    elif platform == "steam" and user_id:
+        raw_games = await get_owned_games(user_id)
+        games = sorted(raw_games, key=lambda x: x.get("playtime_forever", 0), reverse=True)[:20]
+        games = [{"appid": g.get("appid"), "name": g.get("name"), "playtime_forever": g.get("playtime_forever", 0), "img_logo_url": f"https://steamcdn-a.akamaihd.net/steam/apps/{g.get('appid')}/header.jpg"} for g in games]
+    else:
+        games = []
+    
+    return {
+        "user": {
+            "personaname": user.get("personaname") or user.get("gamertag"),
+            "avatar": user.get("avatarfull") or user.get("avatar"),
+            "platform": platform,
+            "discord_username": user.get("discord_username")
+        },
+        "games": games,
+        "total_games": len(games)
+    }
+
+@api_router.post("/profile/generate-share-link")
+async def generate_share_link(token_data: dict = Depends(get_current_user)):
+    """Generate a shareable link for the user's profile"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    # Generate a unique share code
+    share_code = str(uuid.uuid4())[:8]
+    
+    if platform == "xbox":
+        await db.users.update_one({"xuid": user_id}, {"$set": {"share_code": share_code}})
+    else:
+        await db.users.update_one({"steamid": user_id}, {"$set": {"share_code": share_code}})
+    
+    return {"share_code": share_code, "share_url": f"/share/{share_code}"}
+
+# ==================== Suggestions Routes ====================
+
+@api_router.get("/suggestions/unplayed-games")
+async def get_unplayed_games_suggestions(token_data: dict = Depends(get_current_user)):
+    """Get games the user hasn't played in a while"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform == "xbox":
+        user = await db.users.find_one({"xuid": user_id})
+        if not user or not user.get("xbox_api_key"):
+            return {"games": [], "message": "No Xbox data available"}
+        
+        titles = await xbox_get_title_history(user["xbox_api_key"])
+        # Sort by playtime (lowest first) but with some playtime
+        games_with_playtime = [t for t in titles if t.get("minutesPlayed", 0) > 60]
+        sorted_games = sorted(games_with_playtime, key=lambda x: x.get("minutesPlayed", 0))[:10]
+        
+        return {
+            "games": [{"appid": g.get("titleId"), "name": g.get("name"), "playtime_forever": g.get("minutesPlayed", 0), "img_logo_url": g.get("displayImage", ""), "reason": "You've barely played this!"} for g in sorted_games],
+            "type": "unplayed"
+        }
+    else:
+        games = await get_owned_games(user_id)
+        recent = await get_recently_played(user_id)
+        recent_ids = {g.get("appid") for g in recent}
+        
+        # Find games with decent playtime but not played recently
+        unplayed_recently = [g for g in games if g.get("appid") not in recent_ids and g.get("playtime_forever", 0) > 60]
+        sorted_games = sorted(unplayed_recently, key=lambda x: x.get("playtime_forever", 0), reverse=True)[:10]
+        
+        return {
+            "games": [{"appid": g.get("appid"), "name": g.get("name", "Unknown"), "playtime_forever": g.get("playtime_forever", 0), "img_logo_url": f"https://steamcdn-a.akamaihd.net/steam/apps/{g.get('appid')}/header.jpg", "reason": "You haven't played this recently!"} for g in sorted_games],
+            "type": "unplayed"
+        }
+
+@api_router.get("/suggestions/similar-players")
+async def get_similar_players(token_data: dict = Depends(get_current_user)):
+    """Find players with similar playtime in games"""
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform != "steam":
+        return {"players": [], "message": "Similar players feature only available for Steam"}
+    
+    # Get user's top games
+    games = await get_owned_games(user_id)
+    top_games = sorted(games, key=lambda x: x.get("playtime_forever", 0), reverse=True)[:5]
+    
+    if not top_games:
+        return {"players": [], "message": "No games to compare"}
+    
+    # Get friends
+    friends = await get_friend_list(user_id)
+    if not friends:
+        return {"players": [], "message": "No friends to compare"}
+    
+    similar_players = []
+    
+    # Check a sample of friends
+    for friend in friends[:20]:
+        friend_games = await get_owned_games(friend["steamid"])
+        friend_game_map = {g.get("appid"): g.get("playtime_forever", 0) for g in friend_games}
+        
+        matching_games = 0
+        total_diff = 0
+        
+        for game in top_games:
+            if game["appid"] in friend_game_map:
+                matching_games += 1
+                my_time = game.get("playtime_forever", 0)
+                their_time = friend_game_map[game["appid"]]
+                # Calculate similarity (within 50% playtime is similar)
+                if my_time > 0 and their_time > 0:
+                    diff_percent = abs(my_time - their_time) / max(my_time, their_time)
+                    if diff_percent < 0.5:
+                        total_diff += (1 - diff_percent)
+        
+        if matching_games >= 2:
+            similarity_score = (matching_games / len(top_games)) * 100 * (total_diff / matching_games if matching_games > 0 else 0)
+            similar_players.append({
+                "steamid": friend["steamid"],
+                "matching_games": matching_games,
+                "similarity_score": round(similarity_score, 1)
+            })
+    
+    # Sort by similarity
+    similar_players.sort(key=lambda x: x["similarity_score"], reverse=True)
+    
+    # Get player info for top matches
+    result = []
+    for player in similar_players[:5]:
+        profiles = await get_player_summaries([player["steamid"]])
+        if profiles:
+            p = profiles[0]
+            result.append({
+                "steamid": player["steamid"],
+                "personaname": p.get("personaname"),
+                "avatar": p.get("avatar"),
+                "avatarfull": p.get("avatarfull"),
+                "matching_games": player["matching_games"],
+                "similarity_score": player["similarity_score"]
+            })
+    
+    return {"players": result}
+
 # Include the router in the main app
 app.include_router(api_router)
 
