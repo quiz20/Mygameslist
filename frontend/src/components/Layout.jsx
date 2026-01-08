@@ -188,6 +188,13 @@ const Layout = ({ children }) => {
                 >
                   🌐 Crossplay Games
                 </Link>
+                <Link 
+                  to="/suggestions" 
+                  onClick={() => { playClick(); setShowStartMenu(false); }}
+                  className="block px-4 py-2 font-vt text-lg hover:bg-blue-800 hover:text-white"
+                >
+                  💡 Suggestions
+                </Link>
                 <div className="border-t border-win-border-dark my-1" />
                 <button 
                   onClick={() => { playClick(); setShowStartMenu(false); handleLogout(); }}
