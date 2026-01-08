@@ -1,8 +1,8 @@
 {
   "total_tests": 24,
-  "passed_tests": 21,
-  "failed_tests": 3,
-  "success_rate": 87.5,
+  "passed_tests": 23,
+  "failed_tests": 1,
+  "success_rate": 95.8,
   "test_details": [
     {
       "test": "API Root Endpoint",
@@ -91,7 +91,7 @@
     {
       "test": "Share Profile Generate",
       "passed": true,
-      "details": "Share link generated: a09ff032",
+      "details": "Share link generated: 630aedf9",
       "expected_status": 200,
       "actual_status": 200
     },
@@ -153,10 +153,10 @@
     },
     {
       "test": "Profile Background Get",
-      "passed": false,
-      "details": "HTTP 404: {\"detail\":\"Profile not found\"}",
+      "passed": true,
+      "details": "Profile background get: {'background_url': 'https://example.com/bg.jpg', 'background_color': '#000000', 'background_style': 'cover'}",
       "expected_status": 200,
-      "actual_status": 404
+      "actual_status": 200
     },
     {
       "test": "Profile Background Post",
@@ -167,10 +167,10 @@
     },
     {
       "test": "Profile Background Get After Post",
-      "passed": false,
-      "details": "HTTP 404: {\"detail\":\"Profile not found\"}",
+      "passed": true,
+      "details": "Background settings retrieved: url=https://example.com/bg.jpg, color=#000000, style=cover",
       "expected_status": 200,
-      "actual_status": 404
+      "actual_status": 200
     }
   ]
 }
