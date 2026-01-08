@@ -1631,6 +1631,124 @@ async def get_xbox_deals(token_data: dict = Depends(get_current_user)):
         "platform": "xbox"
     }
 
+# ==================== Games to Buy Suggestions ====================
+
+@api_router.get("/suggestions/games-to-buy")
+async def get_games_to_buy(token_data: dict = Depends(get_current_user)):
+    """
+    Get games that friends have, user doesn't have, that are on sale and multiplayer.
+    Perfect for finding new games to play with friends!
+    """
+    user_id = token_data["user_id"]
+    platform = token_data["platform"]
+    
+    if platform != "steam":
+        return {"games": [], "message": "This feature is only available for Steam users"}
+    
+    try:
+        # Get user's owned games
+        user_games = await get_owned_games(user_id)
+        user_game_ids = {g.get("appid") for g in user_games}
+        
+        # Get user's friends
+        friends = await get_friend_list(user_id)
+        if not friends:
+            return {"games": [], "message": "No friends found to compare games with"}
+        
+        # Collect games that friends have but user doesn't
+        friend_games_count = {}  # appid -> count of friends who own it
+        
+        # Check first 10 friends to avoid rate limiting
+        for friend in friends[:10]:
+            try:
+                friend_games = await get_owned_games(friend["steamid"])
+                for game in friend_games:
+                    appid = game.get("appid")
+                    if appid and appid not in user_game_ids:
+                        if appid not in friend_games_count:
+                            friend_games_count[appid] = {
+                                "count": 0,
+                                "name": game.get("name", "Unknown"),
+                                "friends": []
+                            }
+                        friend_games_count[appid]["count"] += 1
+                        # Get friend name
+                        friend_profiles = await get_player_summaries([friend["steamid"]])
+                        if friend_profiles:
+                            friend_games_count[appid]["friends"].append(friend_profiles[0].get("personaname", "Friend"))
+            except Exception as e:
+                logger.error(f"Error getting friend games: {e}")
+                continue
+        
+        # Sort by number of friends who own the game
+        popular_with_friends = sorted(
+            friend_games_count.items(),
+            key=lambda x: x[1]["count"],
+            reverse=True
+        )[:20]
+        
+        # Check which of these are on sale and/or multiplayer
+        suggestions = []
+        
+        for appid, data in popular_with_friends:
+            try:
+                # Get game details from Steam store API
+                store_url = f"https://store.steampowered.com/api/appdetails?appids={appid}"
+                response = await http_client.get(store_url)
+                
+                if response.status_code == 200:
+                    store_data = response.json()
+                    game_info = store_data.get(str(appid), {}).get("data", {})
+                    
+                    if not game_info:
+                        continue
+                    
+                    # Check if multiplayer
+                    categories = game_info.get("categories", [])
+                    is_multiplayer = any(
+                        c.get("id") in [1, 9, 27, 36, 38]  # Multi-Player, Co-op, Cross-Platform Multiplayer, Online Co-op, Online PvP
+                        for c in categories
+                    )
+                    
+                    # Get price info
+                    price_overview = game_info.get("price_overview", {})
+                    is_on_sale = price_overview.get("discount_percent", 0) > 0
+                    is_free = game_info.get("is_free", False)
+                    
+                    # Only include if multiplayer AND (on sale OR free)
+                    if is_multiplayer and (is_on_sale or is_free):
+                        suggestions.append({
+                            "appid": appid,
+                            "name": game_info.get("name", data["name"]),
+                            "image": game_info.get("header_image", f"https://steamcdn-a.akamaihd.net/steam/apps/{appid}/header.jpg"),
+                            "is_multiplayer": is_multiplayer,
+                            "is_on_sale": is_on_sale,
+                            "is_free": is_free,
+                            "discount_percent": price_overview.get("discount_percent", 0),
+                            "original_price": price_overview.get("initial_formatted", ""),
+                            "final_price": price_overview.get("final_formatted", "Free" if is_free else "N/A"),
+                            "friends_who_own": data["friends"][:3],  # First 3 friends
+                            "friend_count": data["count"],
+                            "store_url": f"https://store.steampowered.com/app/{appid}"
+                        })
+                        
+                        # Limit to 10 suggestions
+                        if len(suggestions) >= 10:
+                            break
+                            
+            except Exception as e:
+                logger.error(f"Error checking game {appid}: {e}")
+                continue
+        
+        return {
+            "games": suggestions,
+            "message": "Games your friends have that are multiplayer and on sale!" if suggestions else "No matching games found right now. Check back during sales!"
+        }
+        
+    except Exception as e:
+        logger.error(f"Error in games to buy: {e}")
+        return {"games": [], "error": str(e)}
+
 # Include the router in the main app
 app.include_router(api_router)
 
