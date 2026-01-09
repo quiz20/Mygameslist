@@ -194,6 +194,15 @@ button, a, [role="button"] {
     }
 }
 
+/* Hide scrollbar on mobile nav */
+.scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
+}
+
 @layer base {
     [data-debug-wrapper="true"] {
         display: contents !important;
