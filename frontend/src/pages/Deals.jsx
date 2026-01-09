@@ -7,10 +7,9 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const Deals = () => {
-  const { token, platform } = useAuth();
+  const { token } = useAuth();
   const [steamDeals, setSteamDeals] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('steam');
 
   useEffect(() => {
     fetchDeals();
@@ -56,142 +55,90 @@ const Deals = () => {
 
   return (
     <Layout>
-      <div className="space-y-6" data-testid="deals-page">
+      <div className="space-y-4 md:space-y-6" data-testid="deals-page">
         {/* Header */}
         <WindowCard title="DEALS.EXE" variant="yellow">
-          <p className="font-vt text-lg text-black">
-            Hot deals on Steam and Xbox! Save money on games! 💰
+          <p className="font-vt text-base md:text-lg text-black">
+            Hot deals on Steam! Save money on games! 💰
           </p>
         </WindowCard>
 
-        {/* Tab Navigation */}
-        <div className="flex gap-2">
-          <RetroButton
-            variant={activeTab === 'steam' ? 'steam' : 'default'}
-            onClick={() => setActiveTab('steam')}
-          >
-            🎮 STEAM DEALS
-          </RetroButton>
-          <RetroButton
-            variant={activeTab === 'xbox' ? 'xbox' : 'default'}
-            onClick={() => setActiveTab('xbox')}
-          >
-            🎮 XBOX DEALS
-          </RetroButton>
-        </div>
-
         {/* Steam Deals */}
-        {activeTab === 'steam' && (
-          <>
-            {steamDeals.length > 0 ? (
-              <WindowCard title={`STEAM DEALS (${steamDeals.length})`} variant="teal">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {steamDeals.map((deal, index) => (
-                    <div 
-                      key={`${deal.appid}-${index}`}
-                      className="flex items-center gap-3 bg-white p-3 border border-win-border-dark hover:bg-retro-yellow transition-none"
-                    >
-                      <img 
-                        src={deal.image} 
-                        alt={deal.name}
-                        className="w-24 h-12 object-cover border border-black"
-                        onError={(e) => {
-                          e.target.src = 'https://via.placeholder.com/460x215/C0C0C0/000000?text=No+Image';
-                        }}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="font-vt text-lg text-black truncate">{deal.name}</div>
-                        <div className="flex items-center gap-2">
-                          <span className="bg-red-500 text-white text-xs px-2 py-1 font-pixel">
-                            -{deal.discount}%
-                          </span>
-                          {deal.final_price && (
-                            <span className="font-vt text-green-700">
-                              {formatPrice(deal.final_price)}
-                            </span>
-                          )}
-                          {deal.original_price && (
-                            <span className="font-courier text-xs text-gray-500 line-through">
-                              {formatPrice(deal.original_price)}
-                            </span>
-                          )}
-                        </div>
-                        {deal.source === 'wishlist' && (
-                          <span className="text-xs bg-yellow-500 text-black px-1 font-vt">WISHLIST</span>
-                        )}
-                      </div>
-                      <a 
-                        href={`https://store.steampowered.com/app/${deal.appid}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <RetroButton className="text-xs">
-                          BUY
-                        </RetroButton>
-                      </a>
+        {steamDeals.length > 0 ? (
+          <WindowCard title={`STEAM DEALS (${steamDeals.length})`} variant="teal">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+              {steamDeals.map((deal, index) => (
+                <div 
+                  key={`${deal.appid}-${index}`}
+                  className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 bg-white p-2 sm:p-3 border border-win-border-dark hover:bg-retro-yellow transition-none"
+                >
+                  <img 
+                    src={deal.image} 
+                    alt={deal.name}
+                    className="w-full sm:w-24 h-auto sm:h-12 object-cover border border-black"
+                    onError={(e) => {
+                      e.target.src = 'https://via.placeholder.com/460x215/C0C0C0/000000?text=No+Image';
+                    }}
+                  />
+                  <div className="flex-1 min-w-0 w-full">
+                    <div className="font-vt text-base md:text-lg text-black truncate">{deal.name}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="bg-red-500 text-white text-xs px-2 py-1 font-pixel">
+                        -{deal.discount}%
+                      </span>
+                      {deal.final_price && (
+                        <span className="font-vt text-green-700">
+                          {formatPrice(deal.final_price)}
+                        </span>
+                      )}
+                      {deal.original_price && (
+                        <span className="font-courier text-xs text-gray-500 line-through">
+                          {formatPrice(deal.original_price)}
+                        </span>
+                      )}
                     </div>
-                  ))}
-                </div>
-              </WindowCard>
-            ) : (
-              <WindowCard title="NO DEALS FOUND" variant="default">
-                <div className="text-center p-8">
-                  <div className="font-vt text-xl text-gray-600 mb-4">
-                    No Steam deals found at the moment.
+                    {deal.source === 'wishlist' && (
+                      <span className="text-xs bg-yellow-500 text-black px-1 font-vt">WISHLIST</span>
+                    )}
                   </div>
                   <a 
-                    href="https://store.steampowered.com/specials"
+                    href={`https://store.steampowered.com/app/${deal.appid}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    className="w-full sm:w-auto"
                   >
-                    <RetroButton variant="primary">
-                      CHECK STEAM STORE
+                    <RetroButton className="text-xs w-full sm:w-auto">
+                      BUY
                     </RetroButton>
                   </a>
                 </div>
-              </WindowCard>
-            )}
-          </>
-        )}
-
-        {/* Xbox Deals */}
-        {activeTab === 'xbox' && (
-          <WindowCard title="XBOX DEALS" variant="default">
-            <div className="text-center p-8">
-              <div className="font-vt text-xl text-gray-600 mb-4">
-                Xbox deals are not available via public API.
+              ))}
+            </div>
+          </WindowCard>
+        ) : (
+          <WindowCard title="NO DEALS FOUND" variant="default">
+            <div className="text-center p-4 md:p-8">
+              <div className="font-vt text-lg md:text-xl text-gray-600 mb-4">
+                No Steam deals found at the moment.
               </div>
-              <div className="space-y-3">
-                <a 
-                  href="https://www.xbox.com/en-US/games/sales-and-specials"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <RetroButton variant="xbox" className="w-full max-w-xs">
-                    XBOX SALES & SPECIALS
-                  </RetroButton>
-                </a>
-                <br />
-                <a 
-                  href="https://www.xbox.com/en-US/xbox-game-pass/games"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <RetroButton variant="primary" className="w-full max-w-xs">
-                    XBOX GAME PASS
-                  </RetroButton>
-                </a>
-              </div>
+              <a 
+                href="https://store.steampowered.com/specials"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <RetroButton variant="primary">
+                  CHECK STEAM STORE
+                </RetroButton>
+              </a>
             </div>
           </WindowCard>
         )}
 
         {/* Tips */}
         <WindowCard title="TIPS" variant="default">
-          <div className="bg-retro-black text-retro-yellow p-4 font-vt text-lg">
+          <div className="bg-retro-black text-retro-yellow p-3 md:p-4 font-vt text-base md:text-lg">
             <p className="mb-2">💡 Wishlist items on sale are highlighted!</p>
-            <p className="mb-2">💡 Check back during Steam sales for the best deals</p>
-            <p>💡 Xbox Game Pass gives access to 100+ games for a monthly fee</p>
+            <p>💡 Check back during Steam sales for the best deals</p>
           </div>
         </WindowCard>
       </div>
