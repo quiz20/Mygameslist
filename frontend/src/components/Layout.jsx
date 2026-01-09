@@ -118,32 +118,32 @@ const Layout = ({ children, siteBackground }) => {
             </Link>
             <Link to="/crossplay" onClick={handleNavClick}>
               <RetroButton 
-                className={`text-sm ${isActive('/crossplay') ? 'bg-retro-yellow' : ''}`}
+                className={`text-xs md:text-sm whitespace-nowrap ${isActive('/crossplay') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-crossplay"
               >
-                🌐 CROSSPLAY
+                🌐 <span className="hidden sm:inline">CROSSPLAY</span>
               </RetroButton>
             </Link>
             <Link to="/suggestions" onClick={handleNavClick}>
               <RetroButton 
-                className={`text-sm ${isActive('/suggestions') ? 'bg-retro-yellow' : ''}`}
+                className={`text-xs md:text-sm whitespace-nowrap ${isActive('/suggestions') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-suggestions"
               >
-                💡 SUGGEST
+                💡 <span className="hidden sm:inline">SUGGEST</span>
               </RetroButton>
             </Link>
             <Link to="/deals" onClick={handleNavClick}>
               <RetroButton 
-                className={`text-sm ${isActive('/deals') ? 'bg-retro-yellow' : ''}`}
+                className={`text-xs md:text-sm whitespace-nowrap ${isActive('/deals') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-deals"
               >
-                💰 DEALS
+                💰 <span className="hidden sm:inline">DEALS</span>
               </RetroButton>
             </Link>
           </div>
 
-          {/* User Info */}
-          <div className="flex items-center gap-3">
+          {/* User Info - Hidden on mobile, show in Start menu instead */}
+          <div className="hidden md:flex items-center gap-3">
             <img 
               src={user?.avatar || user?.avatarfull || 'https://via.placeholder.com/32'} 
               alt={user?.personaname || user?.gamertag}
