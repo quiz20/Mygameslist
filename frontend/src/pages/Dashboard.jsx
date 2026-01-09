@@ -18,54 +18,59 @@ const PlatformBadge = ({ platform }) => {
   return <span className="bg-blue-600 text-white text-xs px-2 py-1 font-vt">STEAM</span>;
 };
 
-// Discord status component
-const DiscordStatusCard = ({ discordStatus, onLink, onUnlink }) => {
-  if (!discordStatus) return null;
-
-  if (discordStatus.connected) {
-    return (
-      <WindowCard title="DISCORD CONNECTION" variant="discord">
-        <div className="flex items-center gap-4">
-          <img 
-            src={discordStatus.discord_avatar} 
-            alt={discordStatus.discord_username}
-            className="w-12 h-12 rounded-full border-2 border-indigo-600"
-          />
-          <div className="flex-1">
-            <div className="font-vt text-lg text-black">{discordStatus.discord_username}</div>
-            <div className="font-courier text-sm text-gray-600">
-              {discordStatus.discord_guilds?.length || 0} servers
-            </div>
-          </div>
-          <RetroButton onClick={onUnlink} variant="danger" className="text-sm">
-            UNLINK
-          </RetroButton>
-        </div>
-        {discordStatus.discord_guilds?.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-win-border-dark">
-            <div className="font-vt text-sm text-gray-600 mb-2">SERVERS:</div>
-            <div className="flex flex-wrap gap-2">
-              {discordStatus.discord_guilds.slice(0, 5).map(guild => (
-                <span key={guild.id} className="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 font-vt">
-                  {guild.name}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </WindowCard>
-    );
-  }
-
+// Connections section component
+const ConnectionsCard = ({ discordStatus, onLink, onUnlink }) => {
   return (
-    <WindowCard title="DISCORD CONNECTION" variant="discord">
-      <div className="text-center">
-        <div className="font-vt text-lg text-gray-600 mb-4">
-          Connect your Discord to share your gaming activity!
+    <WindowCard title="🔗 CONNECTIONS" variant="default">
+      <div className="space-y-4">
+        {/* Discord Connection */}
+        <div className="border-2 border-indigo-300 p-3 bg-indigo-50">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xl">💬</span>
+            <span className="font-vt text-lg text-indigo-800">Discord</span>
+          </div>
+          
+          {discordStatus?.connected ? (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <img 
+                src={discordStatus.discord_avatar} 
+                alt={discordStatus.discord_username}
+                className="w-14 h-14 rounded-full border-3 border-indigo-600 shadow-md"
+              />
+              <div className="flex-1">
+                <div className="font-vt text-base md:text-lg text-black">{discordStatus.discord_username}</div>
+                <div className="font-courier text-xs md:text-sm text-gray-600">
+                  Connected • {discordStatus.discord_guilds?.length || 0} servers
+                </div>
+                {discordStatus.discord_guilds?.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {discordStatus.discord_guilds.slice(0, 3).map(guild => (
+                      <span key={guild.id} className="bg-indigo-200 text-indigo-800 text-xs px-1 py-0.5 font-vt">
+                        {guild.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <RetroButton onClick={onUnlink} variant="danger" className="text-xs">
+                UNLINK
+              </RetroButton>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="w-14 h-14 rounded-full border-2 border-dashed border-indigo-400 flex items-center justify-center bg-white">
+                <span className="text-2xl opacity-50">💬</span>
+              </div>
+              <div className="flex-1">
+                <div className="font-vt text-sm text-gray-600">Not connected</div>
+                <div className="font-courier text-xs text-gray-500">Link to show your Discord profile</div>
+              </div>
+              <RetroButton onClick={onLink} variant="discord" className="text-xs">
+                LINK DISCORD
+              </RetroButton>
+            </div>
+          )}
         </div>
-        <RetroButton onClick={onLink} variant="discord">
-          💬 LINK DISCORD
-        </RetroButton>
       </div>
     </WindowCard>
   );
