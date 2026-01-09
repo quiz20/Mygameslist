@@ -74,46 +74,46 @@ const Layout = ({ children, siteBackground }) => {
       </MarqueeBanner>
 
       {/* Navigation Bar */}
-      <nav className="bg-win-grey border-b-2 border-win-border-dark px-4 py-2">
+      <nav className="bg-win-grey border-b-2 border-win-border-dark px-2 md:px-4 py-2">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Logo */}
-          <Link to="/dashboard" className="flex items-center gap-2">
-            <span className="font-pixel text-sm text-retro-black">MYGAMESLIST</span>
-            <span className="text-lg">{getPlatformIcon()}</span>
+          <Link to="/dashboard" className="flex items-center gap-1 md:gap-2 flex-shrink-0">
+            <span className="font-pixel text-xs md:text-sm text-retro-black">MGL</span>
+            <span className="text-base md:text-lg">{getPlatformIcon()}</span>
           </Link>
 
-          {/* Nav Links */}
-          <div className="flex items-center gap-2">
+          {/* Nav Links - Scrollable on mobile */}
+          <div className="flex items-center gap-1 md:gap-2 overflow-x-auto scrollbar-hide px-2">
             <Link to="/dashboard" onClick={handleNavClick}>
               <RetroButton 
-                className={`text-sm ${isActive('/dashboard') ? 'bg-retro-yellow' : ''}`}
+                className={`text-xs md:text-sm whitespace-nowrap ${isActive('/dashboard') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-dashboard"
               >
-                📊 DASHBOARD
+                📊 <span className="hidden sm:inline">DASHBOARD</span>
               </RetroButton>
             </Link>
             <Link to="/library" onClick={handleNavClick}>
               <RetroButton 
-                className={`text-sm ${isActive('/library') ? 'bg-retro-yellow' : ''}`}
+                className={`text-xs md:text-sm whitespace-nowrap ${isActive('/library') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-library"
               >
-                📁 LIBRARY
+                📁 <span className="hidden sm:inline">LIBRARY</span>
               </RetroButton>
             </Link>
             <Link to="/friends" onClick={handleNavClick}>
               <RetroButton 
-                className={`text-sm ${isActive('/friends') ? 'bg-retro-yellow' : ''}`}
+                className={`text-xs md:text-sm whitespace-nowrap ${isActive('/friends') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-friends"
               >
-                👥 FRIENDS
+                👥 <span className="hidden sm:inline">FRIENDS</span>
               </RetroButton>
             </Link>
             <Link to="/compare" onClick={handleNavClick}>
               <RetroButton 
-                className={`text-sm ${isActive('/compare') ? 'bg-retro-yellow' : ''}`}
+                className={`text-xs md:text-sm whitespace-nowrap ${isActive('/compare') ? 'bg-retro-yellow' : ''}`}
                 data-testid="nav-compare"
               >
-                🔄 COMPARE
+                🔄 <span className="hidden sm:inline">COMPARE</span>
               </RetroButton>
             </Link>
             <Link to="/crossplay" onClick={handleNavClick}>
