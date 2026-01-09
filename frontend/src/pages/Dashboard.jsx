@@ -425,9 +425,9 @@ const Dashboard = () => {
           </WindowCard>
         </div>
 
-        {/* Discord Connection */}
+        {/* Connections Section */}
         <div className="md:col-span-4">
-          <DiscordStatusCard 
+          <ConnectionsCard 
             discordStatus={discordStatus}
             onLink={linkDiscord}
             onUnlink={unlinkDiscord}
